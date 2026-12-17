@@ -74,8 +74,27 @@ body {
     linear-gradient(135deg, #12294c 0%, #0b1a30 55%, #061020 100%);
 }
 @utility input {
-  @apply w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/15 dark:border-white/10 dark:bg-navy-950 dark:focus:bg-navy-950;
+  /* min-w-0 + appearance-none: input tanggal/jam di iPhone punya lebar minimum sendiri dan meluber ke kolom sebelah */
+  @apply block w-full min-w-0 max-w-full appearance-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-base outline-none transition focus:border-brand focus:bg-white focus:ring-4 focus:ring-brand/15 dark:border-white/10 dark:bg-navy-950 dark:focus:bg-navy-950;
 }
+input[type="date"].input,
+input[type="time"].input {
+  min-height: 2.875rem;
+  text-align: left;
+}
+input[type="date"].input::-webkit-date-and-time-value,
+input[type="time"].input::-webkit-date-and-time-value {
+  text-align: left;
+}
+select.input {
+  /* appearance-none menghilangkan panah bawaan; pasang lagi */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%2394a3b8'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4Z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.6rem center;
+  background-size: 1.1rem;
+  padding-right: 2rem;
+}
+
 @utility label {
   @apply mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400;
 }

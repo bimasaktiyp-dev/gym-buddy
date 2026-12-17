@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Calculator, Camera, GlassWater, HeartHandshake, LayoutDashboard, LogOut, NotebookPen, UserRound } from "lucide-react";
+import { Activity, Calculator, PersonStanding, Camera, GlassWater, HeartHandshake, LayoutDashboard, LogOut, NotebookPen, UserRound } from "lucide-react";
 import { Logo } from "./Brand";
 import { logout } from "@/app/actions/auth";
 import { ThemeButton } from "./Theme";
@@ -10,6 +10,7 @@ import { ThemeButton } from "./Theme";
 const MENU = [
   { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
   { href: "/input", label: "Catat data", short: "Catat", icon: NotebookPen },
+  { href: "/komposisi", label: "Komposisi tubuh", short: "Komposisi", icon: PersonStanding },
   { href: "/upload", label: "Upload screenshot", short: "Upload", icon: Camera },
   { href: "/aktivitas", label: "Activity record", short: "Aktivitas", icon: Activity },
   { href: "/berdua", label: "Gym buddy", short: "Buddy", icon: HeartHandshake },
@@ -18,7 +19,7 @@ const MENU = [
   { href: "/profil", label: "Profil & target", short: "Profil", icon: UserRound },
 ];
 // Bar bawah HP cukup 5 tombol; Minum, Kalkulator & Profil ada di header atas.
-const MOBILE = MENU.filter((m) => m.href !== "/kalkulator" && m.href !== "/profil" && m.href !== "/minum");
+const MOBILE = MENU.filter((m) => m.href !== "/kalkulator" && m.href !== "/profil" && m.href !== "/minum" && m.href !== "/komposisi");
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 

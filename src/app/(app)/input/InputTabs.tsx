@@ -1,17 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Activity, Footprints, Scale, Utensils, PersonStanding } from "lucide-react";
+import Link from "next/link";
+import { Activity, ChevronRight, Footprints, PersonStanding, Scale, Utensils } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
-import { BodyCompFields, CardioFields, DayField, Field } from "@/components/Fields";
-import { saveActivity, saveBodyComp, saveCardio, saveNutrition, saveWeight } from "@/app/actions/data";
+import { CardioFields, DayField, Field } from "@/components/Fields";
+import { saveActivity, saveCardio, saveNutrition, saveWeight } from "@/app/actions/data";
 
 const TABS = [
   { key: "berat", label: "Berat", icon: Scale },
   { key: "makan", label: "Makan", icon: Utensils },
   { key: "harian", label: "Harian", icon: Footprints },
   { key: "kardio", label: "Kardio", icon: Activity },
-  { key: "komposisi", label: "Body comp", icon: PersonStanding },
 ] as const;
 type Key = (typeof TABS)[number]["key"];
 
@@ -84,7 +84,7 @@ export default function InputTabs({ today }: { today: string }) {
               <Field name="sleep_h" label="Tidur" unit="jam" />
               <Field name="resting_hr" label="Detak istirahat" unit="bpm" inputMode="numeric" step="1" />
             </div>
-            <label className="block">
+            <label className="block min-w-0">
               <span className="label">Catatan (opsional)</span>
               <textarea name="note" rows={2} maxLength={500} className="input" placeholder="mis. kaki pegal, makan di luar, kurang tidur" />
             </label>
@@ -98,13 +98,11 @@ export default function InputTabs({ today }: { today: string }) {
           </ActionForm>
         )}
 
-        {tab === "komposisi" && (
-          <ActionForm key="komposisi" action={saveBodyComp} submitLabel="Simpan body comp" resetOnSuccess>
-            <p className="muted text-sm">Lebih cepat lewat upload screenshot OKOK. Ini cadangan kalau AI salah baca.</p>
-            <DayField defaultValue={today} max={today} />
-            <BodyCompFields />
-          </ActionForm>
-        )}
+        <Link href="/komposisi" className="mt-4 flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm dark:bg-white/5">
+          <PersonStanding className="size-4 text-brand" />
+          <span className="flex-1">Komposisi tubuh (OKOK) ada di menu sendiri</span>
+          <ChevronRight className="size-4 text-slate-400" />
+        </Link>
       </div>
     </section>
   );

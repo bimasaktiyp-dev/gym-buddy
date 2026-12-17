@@ -2,11 +2,11 @@ import Link from "next/link";
 import { Camera } from "lucide-react";
 import DeleteButton from "@/components/DeleteButton";
 import EditSheet from "@/components/EditSheet";
-import { BodyCompFields, CardioFields, DailyFields, DayField } from "@/components/Fields";
+import { CardioFields, DailyFields, DayField } from "@/components/Fields";
 import { fmt } from "@/components/Stats";
-import { deleteBodyComp, deleteCardio, saveBodyComp, saveCardio, updateDailyLog } from "@/app/actions/data";
+import { deleteCardio, saveCardio, updateDailyLog } from "@/app/actions/data";
 import { requireUser } from "@/lib/auth";
-import { getBodyComps, getCardio, getDailyLogs, JENIS_KARDIO } from "@/lib/data";
+import { getCardio, getDailyLogs, JENIS_KARDIO } from "@/lib/data";
 import { addDays, formatDay, todayJakarta } from "@/lib/dates";
 import InputTabs from "./InputTabs";
 
@@ -15,11 +15,7 @@ export const metadata = { title: "Catat" };
 export default async function InputPage() {
   const user = await requireUser();
   const today = todayJakarta();
-  const [logs, cardio, comps] = await Promise.all([
-    getDailyLogs(user.username),
-    getCardio(user.username, addDays(today, -14)),
-    getBodyComps(user.username),
-  ]);
+  const [logs, cardio] = await Promise.all([getDailyLogs(user.username), getCardio(user.username, addDays(today, -14))]);
   const recentLogs = logs.filter((l) => l.day >= addDays(today, -13)).reverse();
 
   return (
@@ -99,32 +95,6 @@ export default async function InputPage() {
             </section>
           )}
 
-          {comps.length > 0 && (
-            <section className="card">
-              <h2 className="card-title mb-2">Riwayat body comp</h2>
-              <ul className="divide-y divide-slate-100 text-sm dark:divide-white/5">
-                {[...comps].reverse().slice(0, 12).map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <span>
-                      <span className="font-semibold">{formatDay(c.day)}</span>
-                      {c.id === comps[0].id && <span className="chip ml-2 bg-mint/15 px-2 py-0.5 text-[10px] text-mint-dark dark:text-mint">titik awal</span>}
-                      <span className="muted block text-xs tabular-nums">
-                        {fmt(c.weight_kg)} kg · lemak {fmt(c.fat_kg)} · otot {fmt(c.smm_kg)} · V-fat {fmt(c.vfat, 0)}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-3">
-                      <EditSheet title={`Ubah body comp ${formatDay(c.day)}`} action={saveBodyComp}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <DayField defaultValue={c.day} max={today} />
-                        <BodyCompFields d={c} />
-                      </EditSheet>
-                      <DeleteButton what="body comp ini" onDelete={deleteBodyComp.bind(null, c.id)} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
         </div>
       </div>
     </div>

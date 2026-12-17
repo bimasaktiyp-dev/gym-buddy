@@ -25,7 +25,8 @@ async function toJpegBase64(file: File, maxSide = 1600): Promise<string> {
 
 const validDay = (d: string | null | undefined, today: string) => (d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= today ? d : today);
 
-export default function Uploader({ today, isFirst }: { today: string; isFirst: boolean }) {
+/** only="okok": versi khusus menu Komposisi tubuh (hanya screenshot timbangan OKOK). */
+export default function Uploader({ today, isFirst, only }: { today: string; isFirst: boolean; only?: "okok" }) {
   const [st, setSt] = useState<Status>({ s: "idle" });
   const [saved, setSaved] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -63,9 +64,11 @@ export default function Uploader({ today, isFirst }: { today: string; isFirst: b
           <span className="flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-mint text-white shadow-lg shadow-brand/30">
             {st.s === "reading" ? <Loader2 className="size-7 animate-spin" /> : <Camera className="size-7" />}
           </span>
-          <span className="text-base font-semibold">{st.s === "reading" ? "AI lagi baca screenshot..." : "Pilih atau ambil screenshot"}</span>
-          <span className="muted max-w-xs text-xs">AI mengenali jenisnya sendiri. Gambar tidak disimpan, hanya angkanya.</span>
-          <span className="mt-1 flex flex-wrap justify-center gap-1.5">
+          <span className="text-base font-semibold">{st.s === "reading" ? "AI lagi baca screenshot..." : only ? "Pilih screenshot OKOK" : "Pilih atau ambil screenshot"}</span>
+          <span className="muted max-w-xs text-xs">
+            {only ? "Halaman Details di aplikasi OKOK. " : "AI mengenali jenisnya sendiri. "}Gambar tidak disimpan, hanya angkanya.
+          </span>
+          <span className={`mt-1 flex-wrap justify-center gap-1.5 ${only ? "hidden" : "flex"}`}>
             {[
               { i: PersonStanding, t: "Timbangan OKOK" },
               { i: Utensils, t: "Makan Huawei" },
@@ -110,7 +113,14 @@ export default function Uploader({ today, isFirst }: { today: string; isFirst: b
             </section>
           )}
 
-          {st.data.kind === "nutrition" && st.data.nutrition && (
+          {only && st.data.kind !== "okok" && (
+            <p className="card text-sm">
+              Ini bukan screenshot timbangan OKOK. Untuk screenshot Huawei pakai menu{" "}
+              <Link href="/upload" className="text-brand underline dark:text-[#6aa8ff]">Upload</Link>.
+            </p>
+          )}
+
+          {!only && st.data.kind === "nutrition" && st.data.nutrition && (
             <section className="card">
               <h2 className="card-title mb-2">Catatan makan (Huawei)</h2>
               <p className="muted mb-2 text-xs">Pastikan tanggalnya benar, terutama kalau diisi besok paginya.</p>
@@ -125,7 +135,7 @@ export default function Uploader({ today, isFirst }: { today: string; isFirst: b
             </section>
           )}
 
-          {st.data.kind === "daily" && st.data.daily && (
+          {!only && st.data.kind === "daily" && st.data.daily && (
             <section className="card">
               <h2 className="card-title mb-2">Aktivitas harian</h2>
               <ActionForm key={st.n} action={saveActivity} submitLabel="Simpan data harian" onSuccess={() => setSaved(true)}>
@@ -140,7 +150,7 @@ export default function Uploader({ today, isFirst }: { today: string; isFirst: b
             </section>
           )}
 
-          {st.data.kind === "workout" && st.data.workout && (
+          {!only && st.data.kind === "workout" && st.data.workout && (
             <section className="card">
               <h2 className="card-title mb-2">Olahraga (Huawei)</h2>
               <ActionForm key={st.n} action={saveCardio} submitLabel="Simpan kardio" onSuccess={() => setSaved(true)}>
@@ -150,11 +160,11 @@ export default function Uploader({ today, isFirst }: { today: string; isFirst: b
             </section>
           )}
 
-          {st.data.kind === "trainer_program" && (
+          {!only && st.data.kind === "trainer_program" && (
             <p className="card text-sm">Ini kelihatannya program dari pelatih. Template gym masuk Fase 2, jadi simpan dulu screenshot-nya di HP.</p>
           )}
 
-          {(st.data.kind === "unknown" ||
+          {!only && (st.data.kind === "unknown" ||
             (st.data.kind === "okok" && !st.data.okok) ||
             (st.data.kind === "nutrition" && !st.data.nutrition) ||
             (st.data.kind === "daily" && !st.data.daily) ||

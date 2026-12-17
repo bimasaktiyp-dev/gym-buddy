@@ -13,7 +13,7 @@ export function Field({ name, label, unit, defaultValue, step = "any", required,
   inputMode?: "decimal" | "numeric";
 }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="label">
         {label}
         {unit && <span className="text-slate-400"> ({unit})</span>}
@@ -25,7 +25,7 @@ export function Field({ name, label, unit, defaultValue, step = "any", required,
 
 export function DayField({ defaultValue, max, label = "Tanggal" }: { defaultValue: string; max: string; label?: string }) {
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="label">{label}</span>
       <input name="day" type="date" className="input" defaultValue={defaultValue} max={max} required />
     </label>
@@ -71,7 +71,7 @@ export function CardioFields({ d = {} }: { d?: CardioValues }) {
   return (
     <div className="space-y-3">
       <div className="grid grid-cols-2 gap-3">
-        <label className="block">
+        <label className="block min-w-0">
           <span className="label">Jenis</span>
           <select name="kind" className="input" defaultValue={d.kind ?? "tennis"} required>
             {Object.entries(JENIS_KARDIO).map(([k, label]) => (
@@ -79,7 +79,7 @@ export function CardioFields({ d = {} }: { d?: CardioValues }) {
             ))}
           </select>
         </label>
-        <label className="block">
+        <label className="block min-w-0">
           <span className="label">Jam mulai</span>
           <input name="start_time" type="time" className="input" defaultValue={d.start_time ?? undefined} />
         </label>
@@ -133,7 +133,7 @@ export function DailyFields({ d = {} }: { d?: DailyValues }) {
           <input type="checkbox" name="rest_day" defaultChecked={d.rest_day} className="size-4 accent-[var(--color-brand)]" /> Hari istirahat
         </label>
       </div>
-      <label className="block">
+      <label className="block min-w-0">
         <span className="label">Catatan</span>
         <textarea name="note" rows={2} maxLength={500} className="input" defaultValue={d.note ?? ""} />
       </label>

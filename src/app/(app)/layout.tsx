@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Calculator, GlassWater } from "lucide-react";
+import { GlassWater, PersonStanding } from "lucide-react";
 import { ThemeButton } from "@/components/Theme";
 import { Logo } from "@/components/Brand";
 import Navigation from "@/components/BottomNav";
@@ -29,11 +29,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
                 <GlassWater className="size-[18px]" />
               </Link>
               <Link
-                href="/kalkulator"
-                aria-label="Kalkulator"
+                href="/komposisi"
+                aria-label="Komposisi tubuh"
                 className="flex size-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-navy-850 dark:text-slate-300"
               >
-                <Calculator className="size-[18px]" />
+                <PersonStanding className="size-[18px]" />
               </Link>
               <Link
                 href="/profil"

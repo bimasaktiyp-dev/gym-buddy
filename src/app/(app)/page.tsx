@@ -246,7 +246,9 @@ export default async function Dashboard() {
         {/* Body comp */}
         <Reveal as="section" delay={0} className="card">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="card-title">Komposisi tubuh</h2>
+            <h2 className="card-title">
+              <Link href="/komposisi" className="hover:underline">Komposisi tubuh ›</Link>
+            </h2>
             {comp && (
               <span className="muted text-xs">
                 {formatDay(comp.day)}
