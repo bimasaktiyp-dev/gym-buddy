@@ -191,7 +191,7 @@ export default async function BuddyPage() {
                 <MainStats comps={o.comps} latest={o.latest} prev={o.prev} />
               </div>
             ) : (
-              <p className="muted text-sm">Belum upload screenshot OKOK.</p>
+              <p className="muted text-sm">Versi standar (tanpa data komposisi tubuh OKOK).</p>
             )}
 
             <dl className="grid grid-cols-4 gap-2 text-center">

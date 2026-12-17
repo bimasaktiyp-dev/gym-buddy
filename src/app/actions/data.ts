@@ -146,6 +146,10 @@ export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormSta
     if (!inRange(v[k], 0, 100)) return { error: "Persentase harus 0–100." };
   }
   const id = Number(fd.get("id")) || null;
+  if (!id && fd.get("source") !== "okok") {
+    const [row] = await q<{ n: number }>(`SELECT count(*)::int AS n FROM body_comp WHERE username = $1`, [user.username]);
+    if (!row?.n) return { error: "Versi lengkap dibuka dengan screenshot OKOK pertama dulu. Setelah itu baru bisa isi manual." };
+  }
   if (id) {
     await q(
       `UPDATE body_comp SET day = $2, ${KOMP.map((k, i) => `${k} = $${i + 3}`).join(", ")} WHERE id = $${KOMP.length + 3} AND username = $1`,

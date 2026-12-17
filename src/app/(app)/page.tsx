@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, Camera, ChevronRight, Flame, Footprints, Moon, Scale, Utensils, Zap } from "lucide-react";
+import { Activity, ChevronRight, Flame, Footprints, Lock, Moon, Scale, Utensils, Zap } from "lucide-react";
 import DayFlags from "@/components/DayFlags";
 import QuickActions from "@/components/QuickActions";
 import { getIncomingInvites } from "@/lib/buddy";
@@ -144,14 +144,14 @@ export default async function Dashboard() {
                 </div>
               </>
             ) : (
-              <p className="mt-2 text-sm text-white/75">Upload screenshot OKOK pertama, itu jadi titik awal kamu.</p>
+              <p className="mt-2 text-sm text-white/75">Catat berat badan pertama kamu, itu jadi titik awal. Timbangan biasa juga bisa.</p>
             )}
           </div>
           {o.milestone ? (
             <Ring pct={o.milestone.pct} label={`${Math.round(o.milestone.pct)}%`} sub={`milestone −${fmt(user.milestone_pct, 0)}%`} />
           ) : (
-            <Link href="/upload" className="flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-full bg-white/10 text-xs font-semibold ring-1 ring-white/20">
-              <Camera className="size-6" /> Mulai
+            <Link href="/input#berat" className="flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-full bg-white/10 text-xs font-semibold ring-1 ring-white/20">
+              <Scale className="size-6" /> Mulai
             </Link>
           )}
         </div>
@@ -174,7 +174,7 @@ export default async function Dashboard() {
         <QuickActions today={o.today} burned={t?.burned_kcal ?? null} water={{ ml: water.todayMl, target: waterTarget(user), glass: user.glass_ml, lastAt: water.lastAt }} />
       </Reveal>
 
-      {(profilKurang || !o.baseline) && (
+      {(profilKurang || !o.milestone) && (
         <section className="card flex items-center gap-3 border-brand/30 bg-brand/5 dark:bg-brand/10">
           <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
             <Zap className="size-5" />
@@ -184,9 +184,9 @@ export default async function Dashboard() {
             {profilKurang && (
               <Link href="/profil" className="font-semibold text-brand underline">profil</Link>
             )}
-            {profilKurang && !o.baseline && " dan "}
-            {!o.baseline && (
-              <Link href="/upload" className="font-semibold text-brand underline">screenshot OKOK pertama</Link>
+            {profilKurang && !o.milestone && " dan "}
+            {!o.milestone && (
+              <Link href="/input#berat" className="font-semibold text-brand underline">berat badan pertama</Link>
             )}
           </div>
         </section>
@@ -279,9 +279,12 @@ export default async function Dashboard() {
               )}
             </div>
           ) : (
-            <Link href="/upload" className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 p-4 text-sm dark:border-white/10">
-              <Camera className="size-5 text-brand" />
-              <span className="flex-1">Upload screenshot OKOK untuk lihat lemak, otot, dan V-fat.</span>
+            <Link href="/komposisi" className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 p-4 text-sm dark:border-white/10">
+              <Lock className="size-5 shrink-0 text-brand" />
+              <span className="flex-1">
+                <b>Versi lengkap</b> (lemak, otot, V-fat, metabolisme) terbuka kalau kamu punya timbangan OKOK. Tanpa OKOK, aplikasi tetap jalan
+                normal pakai berat & kalori.
+              </span>
               <ChevronRight className="muted size-4" />
             </Link>
           )}
