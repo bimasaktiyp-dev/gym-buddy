@@ -13,3 +13,6 @@ next-env.d.ts
 # database lokal saat development
 /.data/
 desktop.ini
+
+.vercel
+.env*
