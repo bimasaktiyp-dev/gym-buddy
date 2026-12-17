@@ -1,0 +1,85 @@
+import Link from "next/link";
+import { ChevronRight, Crown, KeyRound, LogOut, Smartphone, Target, UserPlus } from "lucide-react";
+import ActionForm from "@/components/ActionForm";
+import { Field } from "@/components/Fields";
+import { logout } from "@/app/actions/auth";
+import { saveProfile } from "@/app/actions/data";
+import { isMaster, requireUser } from "@/lib/auth";
+
+export const metadata = { title: "Profil" };
+
+export default async function ProfilPage() {
+  const user = await requireUser();
+  return (
+    <div className="mx-auto max-w-2xl space-y-4">
+      <header className="hero flex items-center gap-4">
+        <span className="relative flex size-16 items-center justify-center rounded-2xl bg-gradient-to-br from-brand to-mint text-2xl font-bold">{user.display_name[0]}</span>
+        <div className="relative">
+          <h1 className="text-2xl font-bold">{user.display_name}</h1>
+          <p className="text-sm text-white/60">@{user.username} · target {user.kcal_target.toLocaleString("id-ID")} kcal/hari</p>
+        </div>
+      </header>
+
+      <section className="card">
+        <h2 className="card-title mb-3">
+          <Target className="size-4 text-brand" /> Data diri & target
+        </h2>
+        <ActionForm action={saveProfile} submitLabel="Simpan profil">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="label">Jenis kelamin</span>
+              <select name="sex" className="input" defaultValue={user.sex ?? ""}>
+                <option value="">Pilih</option>
+                <option value="L">Laki-laki</option>
+                <option value="P">Perempuan</option>
+              </select>
+            </label>
+            <Field name="birth_year" label="Tahun lahir" defaultValue={user.birth_year} inputMode="numeric" step="1" />
+            <Field name="height_cm" label="Tinggi" unit="cm" defaultValue={user.height_cm} />
+            <Field name="milestone_pct" label="Milestone turun" unit="%" defaultValue={user.milestone_pct} required />
+            <Field name="kcal_target" label="Target kalori" unit="kcal/hari" defaultValue={user.kcal_target} inputMode="numeric" step="1" required />
+            <Field name="protein_target" label="Target protein" unit="g/hari" defaultValue={user.protein_target} inputMode="numeric" step="1" required />
+            <Field name="move_target_kcal" label="Target kalori aktif (Move)" unit="kcal/hari" defaultValue={user.move_target_kcal} inputMode="numeric" step="1" required />
+          </div>
+          <p className="muted text-xs">
+            Target kalori awal 2.000–2.100 kcal (Bima). Samakan juga target di Huawei Health secara manual. Setelah 3–4 minggu, target akan
+            dievaluasi dari tren berat (Fase 3).
+          </p>
+        </ActionForm>
+      </section>
+
+      <section className="card divide-y divide-slate-100 p-0 dark:divide-white/5">
+        {isMaster(user) && (
+          <Link href="/anggota" className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-slate-50 dark:hover:bg-white/5">
+            <UserPlus className="size-4 text-brand" />
+            <span className="flex-1">
+              Tambah anggota
+              <span className="muted block text-xs font-normal">Buat akun baru, reset password, biaya AI</span>
+            </span>
+            <span className="chip bg-amber-400/15 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+              <Crown className="size-3" /> master
+            </span>
+            <ChevronRight className="size-4 text-slate-300" />
+          </Link>
+        )}
+        <Link href="/ganti-password" className="flex items-center gap-3 px-4 py-3.5 text-sm font-medium hover:bg-slate-50 dark:hover:bg-white/5">
+          <KeyRound className="size-4 text-slate-400" />
+          <span className="flex-1">Ganti password</span>
+          <ChevronRight className="size-4 text-slate-300" />
+        </Link>
+        <div className="flex items-start gap-3 px-4 py-3.5 text-sm">
+          <Smartphone className="mt-0.5 size-4 text-slate-400" />
+          <span className="flex-1">
+            <span className="font-medium">Pasang di layar utama iPhone</span>
+            <span className="muted block text-xs">Buka di Safari → tombol Share → &quot;Add to Home Screen&quot;. Gym Buddy terbuka layar penuh seperti aplikasi.</span>
+          </span>
+        </div>
+        <form action={logout}>
+          <button className="flex w-full items-center gap-3 px-4 py-3.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10">
+            <LogOut className="size-4" /> Keluar
+          </button>
+        </form>
+      </section>
+    </div>
+  );
+}

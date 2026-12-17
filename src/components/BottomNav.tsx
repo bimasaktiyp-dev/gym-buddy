@@ -1,0 +1,99 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Calculator, Camera, GlassWater, HeartHandshake, LayoutDashboard, LogOut, NotebookPen, UserRound } from "lucide-react";
+import { Logo } from "./Brand";
+import { logout } from "@/app/actions/auth";
+
+const MENU = [
+  { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
+  { href: "/input", label: "Catat data", short: "Catat", icon: NotebookPen },
+  { href: "/upload", label: "Upload screenshot", short: "Upload", icon: Camera },
+  { href: "/berdua", label: "Gym buddy", short: "Buddy", icon: HeartHandshake },
+  { href: "/minum", label: "Minum air", short: "Minum", icon: GlassWater },
+  { href: "/kalkulator", label: "Kalkulator", short: "Hitung", icon: Calculator },
+  { href: "/profil", label: "Profil & target", short: "Profil", icon: UserRound },
+];
+// Bar bawah HP cukup 5 tombol; Kalkulator & Profil ada di header atas.
+const MOBILE = MENU.filter((m) => m.href !== "/kalkulator" && m.href !== "/profil");
+
+const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
+/** Menu: sidebar di layar lebar, bar bawah di HP (Upload jadi tombol bulat di tengah). */
+export default function Navigation({ name, invites = 0 }: { name: string; invites?: number }) {
+  const path = usePathname();
+  return (
+    <>
+      {/* Sidebar (tablet/laptop) */}
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex dark:border-white/5 dark:bg-navy-900">
+        <div className="px-2">
+          <Logo size={34} tagline />
+        </div>
+        <nav className="mt-8 flex-1 space-y-1">
+          {MENU.map((m) => {
+            const active = isActive(path, m.href);
+            return (
+              <Link
+                key={m.href}
+                href={m.href}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
+                  active ? "bg-brand/10 text-brand dark:bg-brand/15 dark:text-[#6aa8ff]" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/5"
+                }`}
+              >
+                <m.icon className="size-[18px]" strokeWidth={2.2} />
+                <span className="flex-1">{m.label}</span>
+                {m.href === "/berdua" && invites > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{invites}</span>}
+              </Link>
+            );
+          })}
+        </nav>
+        <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
+          <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-sm font-bold text-white">{name[0]}</span>
+          <span className="flex-1 text-sm font-semibold">{name}</span>
+          <form action={logout}>
+            <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10" aria-label="Keluar">
+              <LogOut className="size-4" />
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      {/* Bar bawah (HP) */}
+      <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200/80 bg-white pb-[env(safe-area-inset-bottom)] md:hidden dark:border-white/5 dark:bg-navy-900">
+        <ul className="mx-auto grid max-w-lg grid-cols-5 items-end">
+          {MOBILE.map((m) => {
+            const active = isActive(path, m.href);
+            if (m.href === "/upload") {
+              return (
+                <li key={m.href} className="flex justify-center">
+                  <Link
+                    href={m.href}
+                    aria-label={m.label}
+                    className={`-mt-6 mb-1 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-white shadow-lg shadow-brand/40 ring-4 ring-[#f2f5fa] transition active:scale-95 dark:ring-navy-950 ${active ? "brightness-110" : ""}`}
+                  >
+                    <Camera className="size-6" strokeWidth={2.2} />
+                  </Link>
+                </li>
+              );
+            }
+            return (
+              <li key={m.href}>
+                <Link
+                  href={m.href}
+                  className={`flex flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-semibold transition ${active ? "text-brand dark:text-[#6aa8ff]" : "text-slate-400 dark:text-slate-500"}`}
+                >
+                  <span className="relative">
+                    <m.icon className="size-[22px]" strokeWidth={active ? 2.4 : 2} />
+                    {m.href === "/berdua" && invites > 0 && <span className="absolute -right-1.5 -top-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white ring-2 ring-white dark:ring-navy-900">{invites}</span>}
+                  </span>
+                  {m.short}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+    </>
+  );
+}

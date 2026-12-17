@@ -1,0 +1,323 @@
+import Link from "next/link";
+import { Activity, Camera, ChevronRight, Flame, Footprints, Moon, Scale, Utensils, Zap } from "lucide-react";
+import DayFlags from "@/components/DayFlags";
+import QuickActions from "@/components/QuickActions";
+import { getBuddyState } from "@/lib/buddy";
+import DeficitCard from "@/components/DeficitCard";
+import { baseBurn, dayDeficit } from "@/lib/deficit";
+import { CountUp, Reveal } from "@/components/Motion";
+import { Donut, EnergyBars, Ring, WeightTrend } from "@/components/Charts";
+import { MainStats, ProgressBar, fmt, signed } from "@/components/Stats";
+import { requireUser } from "@/lib/auth";
+import { getOverview, getWaterSummary, JENIS_KARDIO, waterTarget } from "@/lib/data";
+import { formatDay } from "@/lib/dates";
+
+const KARDIO_WARNA: Record<string, string> = {
+  tennis: "var(--series-1)",
+  renang: "var(--series-2)",
+  treadmill: "var(--series-3)",
+  lainnya: "var(--series-4)",
+};
+
+function sapaan() {
+  const jam = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
+  if (jam < 11) return "Selamat pagi";
+  if (jam < 15) return "Selamat siang";
+  if (jam < 18) return "Selamat sore";
+  return "Selamat malam";
+}
+
+function TodayTile({ href, icon: Icon, label, value, done, accent }: { href: string; icon: typeof Scale; label: string; value: string; done: boolean; accent: string }) {
+  return (
+    <Link href={href} className="group card press flex flex-col gap-2 p-3.5 hover:shadow-md">
+      <div className="flex items-center justify-between">
+        <span className={`flex size-9 items-center justify-center rounded-xl ${accent}`}>
+          <Icon className="size-[18px]" strokeWidth={2.2} />
+        </span>
+        <span
+          className={`flex size-5 items-center justify-center rounded-full text-[11px] font-bold ${done ? "bg-emerald-500 text-white" : "border-2 border-slate-200 text-transparent dark:border-white/15"}`}
+          aria-label={done ? "sudah" : "belum"}
+        >
+          ✓
+        </span>
+      </div>
+      <div>
+        <div className="muted text-xs font-medium">{label}</div>
+        <div className="truncate text-sm font-semibold">{value}</div>
+      </div>
+    </Link>
+  );
+}
+
+function MiniStat({ icon: Icon, label, value, sub }: { icon: typeof Scale; label: string; value: string; sub?: string }) {
+  return (
+    <div className="rounded-2xl bg-slate-50/80 p-3 dark:bg-navy-950/60">
+      <div className="muted flex items-center gap-1.5 text-[11px] font-medium">
+        <Icon className="size-3.5" /> {label}
+      </div>
+      <div className="mt-1 text-base font-bold tabular-nums">{value}</div>
+      {sub && <div className="muted text-[11px]">{sub}</div>}
+    </div>
+  );
+}
+
+export default async function Dashboard() {
+  const user = await requireUser();
+  const [o, water, buddy] = await Promise.all([getOverview(user.username, user.milestone_pct), getWaterSummary(user.username), getBuddyState(user.username)]);
+  const t = o.todayLog;
+  const latihanDone = o.cardioToday.length > 0 || !!t?.gym || !!t?.rest_day;
+  const latihan = o.cardioToday.length
+    ? o.cardioToday.map((c) => `${JENIS_KARDIO[c.kind] ?? c.kind} ${Math.round(c.duration_min)}m`).join(", ")
+    : t?.gym
+      ? "Gym"
+      : t?.rest_day
+        ? "Istirahat"
+        : "Belum";
+  const profilKurang = !user.height_cm || !user.birth_year || !user.sex;
+  // Status defisit: BMR dari berat terkini (rata-rata 7 hari)
+  const base = baseBurn(user, o.currentAvg ?? o.latest?.weight_kg ?? null, Number(o.today.slice(0, 4)));
+  const defWeek = o.days7.map((d) => dayDeficit(d.day, d.kcal, d.burned, base, user.kcal_target));
+  const defToday = defWeek[defWeek.length - 1];
+  const jamWib = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
+  const deficitCard = (
+    <DeficitCard
+      today={defToday}
+      week={defWeek}
+      target={user.kcal_target}
+      moveTarget={user.move_target_kcal}
+      weight={o.currentAvg ?? o.latest?.weight_kg ?? null}
+      hourWib={jamWib}
+      profileComplete={base != null}
+    />
+  );
+  const comp = o.latest;
+  const otherKg = comp && comp.fat_kg != null && comp.smm_kg != null ? Math.max(0, comp.weight_kg - comp.fat_kg - comp.smm_kg) : null;
+  const cardioRows = [...o.cardio30.entries()].sort((a, b) => b[1].kcal - a[1].kcal);
+  const cardioMax = Math.max(1, ...cardioRows.map(([, v]) => v.kcal));
+
+  return (
+    <div className="space-y-4 md:space-y-6">
+      {/* Undangan gym buddy masuk */}
+      {buddy.incoming.length > 0 && (
+        <Link href="/berdua" className="page-enter -mb-1 flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-xs font-bold text-white">{buddy.incoming[0].display_name[0]}</span>
+          <span className="min-w-0 flex-1">
+            <b>{buddy.incoming[0].display_name}</b> mengundang kamu jadi gym buddy
+            {buddy.incoming.length > 1 && <span className="muted"> (+{buddy.incoming.length - 1} lagi)</span>}
+          </span>
+          <span className="shrink-0 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white">Lihat</span>
+        </Link>
+      )}
+
+      {/* Status defisit: 1 baris kecil, tap untuk detail */}
+      <div className="page-enter -mb-1">{deficitCard}</div>
+
+      {/* Hero */}
+      <Reveal as="section" delay={0} className="hero">
+        <div className="relative flex items-center gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-white/60">{formatDay(o.today, true)}</p>
+            <h1 className="mt-0.5 text-2xl font-bold tracking-tight">
+              {sapaan()}, {user.display_name}
+            </h1>
+            {o.milestone ? (
+              <>
+                <p className="mt-2 text-sm text-white/75">
+                  {o.milestone.lost > 0 ? (
+                    <>
+                      Sudah turun <b className="text-mint">{fmt(o.milestone.lost)} kg</b>. Sisa {fmt(Math.max(0, o.milestone.current - o.milestone.target))} kg lagi ke {fmt(o.milestone.target)} kg.
+                    </>
+                  ) : (
+                    <>Target pertama: {fmt(o.milestone.target)} kg. Ayo mulai!</>
+                  )}
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <span className="chip bg-white/10 text-white">
+                    <Scale className="size-3.5" /> {fmt(o.currentAvg)} kg rata-rata
+                  </span>
+                  {o.streak > 0 && (
+                    <span className="chip bg-amber-400/20 text-amber-200">
+                      <Flame className="size-3.5" /> {o.streak} hari timbang
+                    </span>
+                  )}
+                </div>
+              </>
+            ) : (
+              <p className="mt-2 text-sm text-white/75">Upload screenshot OKOK pertama, itu jadi titik awal kamu.</p>
+            )}
+          </div>
+          {o.milestone ? (
+            <Ring pct={o.milestone.pct} label={`${Math.round(o.milestone.pct)}%`} sub={`milestone −${fmt(user.milestone_pct, 0)}%`} />
+          ) : (
+            <Link href="/upload" className="flex size-24 shrink-0 flex-col items-center justify-center gap-1 rounded-full bg-white/10 text-xs font-semibold ring-1 ring-white/20">
+              <Camera className="size-6" /> Mulai
+            </Link>
+          )}
+        </div>
+      </Reveal>
+
+      <Reveal delay={60}>
+        <QuickActions today={o.today} burned={t?.burned_kcal ?? null} water={{ ml: water.todayMl, target: waterTarget(user), glass: user.glass_ml, lastAt: water.lastAt }} />
+      </Reveal>
+
+      {(profilKurang || !o.baseline) && (
+        <section className="card flex items-center gap-3 border-brand/30 bg-brand/5 dark:bg-brand/10">
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+            <Zap className="size-5" />
+          </span>
+          <div className="flex-1 text-sm">
+            <b>Lengkapi dulu ya:</b>{" "}
+            {profilKurang && (
+              <Link href="/profil" className="font-semibold text-brand underline">profil</Link>
+            )}
+            {profilKurang && !o.baseline && " dan "}
+            {!o.baseline && (
+              <Link href="/upload" className="font-semibold text-brand underline">screenshot OKOK pertama</Link>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* Hari ini */}
+      <Reveal as="section" delay={100}>
+        <div className="mb-2.5 flex items-center justify-between">
+          <h2 className="text-[15px] font-semibold">Hari ini</h2>
+          <DayFlags gym={!!t?.gym} rest={!!t?.rest_day} />
+        </div>
+        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
+          <TodayTile href="/input#berat" icon={Scale} label="Timbang pagi" value={t?.weight_kg != null ? `${fmt(t.weight_kg)} kg` : "Belum"} done={t?.weight_kg != null} accent="bg-brand/10 text-brand" />
+          <TodayTile
+            href="/input#makan"
+            icon={Utensils}
+            label="Kalori masuk"
+            value={t?.kcal != null ? `${t.kcal.toLocaleString("id-ID")} / ${user.kcal_target.toLocaleString("id-ID")}` : "Belum"}
+            done={t?.kcal != null}
+            accent="bg-orange-500/10 text-orange-600 dark:text-orange-400"
+          />
+          <TodayTile
+            href="/input#harian"
+            icon={Footprints}
+            label="Aktivitas harian"
+            value={t?.burned_kcal != null ? `${t.burned_kcal.toLocaleString("id-ID")} kcal` : t?.steps != null ? `${t.steps.toLocaleString("id-ID")} langkah` : "Belum"}
+            done={t?.burned_kcal != null || t?.steps != null}
+            accent="bg-mint/15 text-mint-dark dark:text-mint"
+          />
+          <TodayTile href="/input#kardio" icon={Activity} label="Latihan" value={latihan} done={latihanDone} accent="bg-violet-500/10 text-violet-600 dark:text-violet-400" />
+        </div>
+      </Reveal>
+
+      <div className="grid gap-4 md:grid-cols-2 md:gap-6">
+        {/* Tren berat */}
+        <Reveal as="section" delay={0} className="card md:col-span-2">
+          <div className="mb-1 flex items-end justify-between">
+            <div>
+              <h2 className="card-title">Tren berat</h2>
+              <p className="text-3xl font-bold tracking-tight tabular-nums">
+                {o.currentAvg != null ? <CountUp value={o.currentAvg} digits={1} /> : "–"}
+                <span className="ml-1 text-sm font-medium text-slate-400">kg</span>
+              </p>
+            </div>
+            {o.milestone && (
+              <div className="w-40 text-right">
+                <div className="muted mb-1 text-[11px]">
+                  {fmt(o.milestone.start)} → {fmt(o.milestone.target)} kg
+                </div>
+                <ProgressBar pct={o.milestone.pct} />
+              </div>
+            )}
+          </div>
+          <WeightTrend series={o.series} today={o.today} target={o.milestone?.target} />
+        </Reveal>
+
+        {/* Body comp */}
+        <Reveal as="section" delay={0} className="card">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="card-title">Komposisi tubuh</h2>
+            {comp && (
+              <span className="muted text-xs">
+                {formatDay(comp.day)}
+                {o.prev ? ` vs ${formatDay(o.prev.day)}` : ""}
+              </span>
+            )}
+          </div>
+          {comp ? (
+            <div className="space-y-4">
+              <MainStats comps={o.comps} latest={comp} prev={o.prev} />
+              {otherKg != null && (
+                <Donut
+                  center={`${fmt(comp.weight_kg)}`}
+                  sub="kg total"
+                  parts={[
+                    { label: "Lemak", value: comp.fat_kg!, color: "var(--series-2)" },
+                    { label: "Otot rangka", value: comp.smm_kg!, color: "var(--series-3)" },
+                    { label: "Lainnya (air, tulang, organ)", value: otherKg, color: "var(--chart-text)" },
+                  ]}
+                />
+              )}
+              {o.baseline && o.baseline.id !== comp.id && (
+                <p className="muted text-xs">
+                  Sejak awal ({formatDay(o.baseline.day)}): berat {signed(comp.weight_kg - o.baseline.weight_kg)} kg
+                  {comp.fat_kg != null && o.baseline.fat_kg != null && ` · lemak ${signed(comp.fat_kg - o.baseline.fat_kg)} kg`}
+                  {comp.smm_kg != null && o.baseline.smm_kg != null && ` · otot ${signed(comp.smm_kg - o.baseline.smm_kg)} kg`}
+                </p>
+              )}
+            </div>
+          ) : (
+            <Link href="/upload" className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 p-4 text-sm dark:border-white/10">
+              <Camera className="size-5 text-brand" />
+              <span className="flex-1">Upload screenshot OKOK untuk lihat lemak, otot, dan V-fat.</span>
+              <ChevronRight className="muted size-4" />
+            </Link>
+          )}
+        </Reveal>
+
+        {/* Energi */}
+        <Reveal as="section" delay={80} className="card">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="card-title">Energi 7 hari</h2>
+            <span className="muted text-xs">kalori masuk terisi {o.week.kcalDays}/7</span>
+          </div>
+          <EnergyBars days={o.days7} target={user.kcal_target} />
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            <MiniStat icon={Utensils} label="Rata-rata masuk" value={o.week.kcalAvg != null ? `${Math.round(o.week.kcalAvg).toLocaleString("id-ID")} kcal` : "–"} sub={o.week.proteinAvg != null ? `protein ${Math.round(o.week.proteinAvg)}/${user.protein_target} g` : `target protein ${user.protein_target} g`} />
+            <MiniStat icon={Flame} label="Rata-rata aktif" value={o.week.burnedAvg != null ? `${Math.round(o.week.burnedAvg).toLocaleString("id-ID")} kcal` : "–"} sub="dari jam" />
+            <MiniStat icon={Footprints} label="Langkah/hari" value={o.week.stepsAvg != null ? Math.round(o.week.stepsAvg).toLocaleString("id-ID") : "–"} />
+            <MiniStat icon={Moon} label="Tidur/malam" value={o.week.sleepAvg != null ? `${fmt(o.week.sleepAvg)} jam` : "–"} />
+          </div>
+          <p className="muted mt-3 text-[11px]">Kalori olahraga tidak menambah jatah makan. Angka dari jam biasanya terlalu tinggi.</p>
+        </Reveal>
+
+        {/* Kardio */}
+        <Reveal as="section" delay={0} className="card md:col-span-2">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="card-title">Kardio 30 hari</h2>
+            <span className="muted text-xs">
+              {o.week.cardioCount} sesi minggu ini · gym {o.week.gymCount}x
+            </span>
+          </div>
+          {cardioRows.length ? (
+            <ul className="space-y-3">
+              {cardioRows.map(([kind, v]) => (
+                <li key={kind}>
+                  <div className="mb-1 flex justify-between text-sm">
+                    <span className="inline-flex items-center gap-2 font-medium">
+                      <span className="size-2.5 rounded-full" style={{ background: KARDIO_WARNA[kind] }} />
+                      {JENIS_KARDIO[kind] ?? kind}
+                      <span className="muted text-xs font-normal">{v.count}x · {Math.round(v.minutes)} mnt</span>
+                    </span>
+                    <span className="font-semibold tabular-nums">{v.kcal.toLocaleString("id-ID")} kcal</span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-white/5">
+                    <div className="bar-fill h-full rounded-full" style={{ width: `${(v.kcal / cardioMax) * 100}%`, background: KARDIO_WARNA[kind] }} />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted text-sm">Belum ada kardio 30 hari terakhir. Upload catatan olahraga dari Huawei atau catat manual.</p>
+          )}
+        </Reveal>
+      </div>
+    </div>
+  );
+}

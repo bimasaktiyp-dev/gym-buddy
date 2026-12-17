@@ -1,0 +1,100 @@
+import { JENIS_KARDIO } from "@/lib/constants";
+
+type Val = string | number | null | undefined;
+const v = (x: Val) => (x == null ? undefined : String(x));
+
+export function Field({ name, label, unit, defaultValue, step = "any", required, inputMode = "decimal" }: {
+  name: string;
+  label: string;
+  unit?: string;
+  defaultValue?: Val;
+  step?: string;
+  required?: boolean;
+  inputMode?: "decimal" | "numeric";
+}) {
+  return (
+    <label className="block">
+      <span className="label">
+        {label}
+        {unit && <span className="text-slate-400"> ({unit})</span>}
+      </span>
+      <input name={name} type="number" step={step} inputMode={inputMode} className="input" defaultValue={v(defaultValue)} required={required} />
+    </label>
+  );
+}
+
+export function DayField({ defaultValue, max, label = "Tanggal" }: { defaultValue: string; max: string; label?: string }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <input name="day" type="date" className="input" defaultValue={defaultValue} max={max} required />
+    </label>
+  );
+}
+
+export type BodyCompValues = Partial<Record<
+  "weight_kg" | "bmi" | "fat_pct" | "fat_kg" | "smm_pct" | "smm_kg" | "muscle_pct" | "muscle_kg" | "water_pct" | "water_kg" | "vfat" | "bmr_kcal",
+  number | null
+>>;
+
+export function BodyCompFields({ d = {} }: { d?: BodyCompValues }) {
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <Field name="weight_kg" label="Berat" unit="kg" defaultValue={d.weight_kg} required />
+      <Field name="bmi" label="BMI" defaultValue={d.bmi} />
+      <Field name="fat_pct" label="Lemak" unit="%" defaultValue={d.fat_pct} />
+      <Field name="fat_kg" label="Berat lemak" unit="kg" defaultValue={d.fat_kg} />
+      <Field name="smm_pct" label="Otot rangka" unit="%" defaultValue={d.smm_pct} />
+      <Field name="smm_kg" label="Otot rangka" unit="kg" defaultValue={d.smm_kg} />
+      <Field name="muscle_pct" label="Otot total" unit="%" defaultValue={d.muscle_pct} />
+      <Field name="muscle_kg" label="Otot total" unit="kg" defaultValue={d.muscle_kg} />
+      <Field name="water_pct" label="Air" unit="%" defaultValue={d.water_pct} />
+      <Field name="water_kg" label="Berat air" unit="kg" defaultValue={d.water_kg} />
+      <Field name="vfat" label="Lemak visceral (V-fat)" defaultValue={d.vfat} />
+      <Field name="bmr_kcal" label="Metabolisme" unit="kcal" defaultValue={d.bmr_kcal} />
+    </div>
+  );
+}
+
+export type CardioValues = {
+  kind?: string;
+  start_time?: string | null;
+  duration_min?: number | null;
+  active_kcal?: number | null;
+  avg_hr?: number | null;
+  training_load?: number | null;
+  aerobic_te?: number | null;
+  recovery_h?: number | null;
+};
+
+export function CardioFields({ d = {} }: { d?: CardioValues }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <label className="block">
+          <span className="label">Jenis</span>
+          <select name="kind" className="input" defaultValue={d.kind ?? "tennis"} required>
+            {Object.entries(JENIS_KARDIO).map(([k, label]) => (
+              <option key={k} value={k}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="label">Jam mulai</span>
+          <input name="start_time" type="time" className="input" defaultValue={d.start_time ?? undefined} />
+        </label>
+        <Field name="duration_min" label="Durasi" unit="menit" defaultValue={d.duration_min == null ? null : Math.round(d.duration_min)} required inputMode="numeric" />
+        <Field name="active_kcal" label="Active kcal" unit="dari jam" defaultValue={d.active_kcal} inputMode="numeric" />
+      </div>
+      <details className="rounded-xl bg-slate-50 p-3 dark:bg-navy-950">
+        <summary className="cursor-pointer text-sm font-medium">Data tambahan dari jam (opsional)</summary>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <Field name="avg_hr" label="Rata-rata detak" unit="bpm" defaultValue={d.avg_hr} inputMode="numeric" />
+          <Field name="training_load" label="Training load" defaultValue={d.training_load} inputMode="numeric" />
+          <Field name="aerobic_te" label="Aerobic stress" defaultValue={d.aerobic_te} />
+          <Field name="recovery_h" label="Recovery time" unit="jam" defaultValue={d.recovery_h} />
+        </div>
+      </details>
+    </div>
+  );
+}
