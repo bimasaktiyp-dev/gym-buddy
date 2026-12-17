@@ -146,6 +146,19 @@ export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormSta
     if (!inRange(v[k], 0, 100)) return { error: "Persentase harus 0–100." };
   }
   const id = Number(fd.get("id")) || null;
+  // Label status OKOK (hanya dari hasil baca screenshot). Disaring: kunci yang dikenal, teks pendek.
+  let labels: string | null | undefined = undefined; // undefined = tidak diubah
+  if (fd.has("labels")) {
+    try {
+      const raw = JSON.parse(String(fd.get("labels") || "null")) as Record<string, unknown> | null;
+      const clean = Object.fromEntries(
+        Object.entries(raw ?? {}).filter(([k, x]) => (KOMP as readonly string[]).includes(k) && typeof x === "string" && x.length <= 20),
+      );
+      labels = Object.keys(clean).length ? JSON.stringify(clean) : null;
+    } catch {
+      labels = null;
+    }
+  }
   if (!id && fd.get("source") !== "okok") {
     const [row] = await q<{ n: number }>(`SELECT count(*)::int AS n FROM body_comp WHERE username = $1`, [user.username]);
     if (!row?.n) return { error: "Versi lengkap dibuka dengan screenshot OKOK pertama dulu. Setelah itu baru bisa isi manual." };
@@ -155,11 +168,17 @@ export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormSta
       `UPDATE body_comp SET day = $2, ${KOMP.map((k, i) => `${k} = $${i + 3}`).join(", ")} WHERE id = $${KOMP.length + 3} AND username = $1`,
       [user.username, day, ...KOMP.map((k) => v[k]), id],
     );
+    if (labels !== undefined) await q(`UPDATE body_comp SET labels = $3 WHERE id = $1 AND username = $2`, [id, user.username, labels]);
   } else {
     await q(
-      `INSERT INTO body_comp (username, day, ${KOMP.join(", ")}) VALUES ($1, $2, ${KOMP.map((_, i) => `$${i + 3}`).join(", ")})`,
-      [user.username, day, ...KOMP.map((k) => v[k])],
+      `INSERT INTO body_comp (username, day, ${KOMP.join(", ")}, labels) VALUES ($1, $2, ${KOMP.map((_, i) => `$${i + 3}`).join(", ")}, $${KOMP.length + 3})`,
+      [user.username, day, ...KOMP.map((k) => v[k]), labels ?? null],
     );
+  }
+  // Tinggi dari OKOK mengisi profil kalau masih kosong (dipakai BMI & BMR).
+  const height = num(fd, "height_cm");
+  if (height != null && inRange(height, 100, 250)) {
+    await q(`UPDATE users SET height_cm = $2 WHERE username = $1 AND height_cm IS NULL`, [user.username, Math.round(height)]);
   }
   // Berat dari timbangan lengkap juga jadi berat harian hari itu.
   await upsertDaily(user.username, day, "weight_kg", v.weight_kg);

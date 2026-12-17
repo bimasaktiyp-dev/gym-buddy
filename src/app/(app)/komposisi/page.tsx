@@ -19,6 +19,7 @@ import { aiQuota } from "@/lib/buddy";
 import { getBodyComps } from "@/lib/data";
 import { formatDay, todayJakarta } from "@/lib/dates";
 import Uploader from "../upload/Uploader";
+import AllMetrics from "./AllMetrics";
 
 export const metadata = { title: "Komposisi tubuh" };
 
@@ -305,6 +306,8 @@ export default async function KomposisiPage() {
           )}
         </div>
       </div>
+
+      {latest && <AllMetrics latest={latest} prev={prev} first={first} />}
 
       {/* Riwayat */}
       {comps.length > 0 && (

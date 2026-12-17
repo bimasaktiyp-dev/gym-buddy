@@ -135,6 +135,8 @@ const SCHEMA = [
   // Pemakaian AI per foto (untuk hitung biaya nyata)
   // Batas foto AI per hari per anggota (NULL = tanpa batas). Master selalu tanpa batas.
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_daily_limit int DEFAULT 5`,
+  // Label status dari aplikasi OKOK per angka (mis. {"fat_pct":"Obese"}), JSON teks.
+  `ALTER TABLE body_comp ADD COLUMN IF NOT EXISTS labels text`,
   `CREATE TABLE IF NOT EXISTS ai_usage (
     id serial PRIMARY KEY,
     username text NOT NULL,

@@ -4,6 +4,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 
 const num = z.number().nullable();
+const lbl = z.string().nullable();
 
 export const ExtractSchema = z.object({
   kind: z.enum(["okok", "nutrition", "daily", "workout", "trainer_program", "unknown"]),
@@ -21,6 +22,13 @@ export const ExtractSchema = z.object({
       water_kg: num,
       vfat: num,
       bmr_kcal: num,
+      height_cm: num,
+      labels: z
+        .object({
+          weight_kg: lbl, bmi: lbl, fat_pct: lbl, fat_kg: lbl, smm_pct: lbl, smm_kg: lbl,
+          muscle_pct: lbl, muscle_kg: lbl, water_pct: lbl, water_kg: lbl, vfat: lbl, bmr_kcal: lbl,
+        })
+        .nullable(),
     })
     .nullable(),
   nutrition: z
@@ -60,7 +68,7 @@ export type Extracted = z.infer<typeof ExtractSchema>;
 const SYSTEM = `Kamu membaca screenshot aplikasi kesehatan dan mengubahnya jadi angka terstruktur. Jangan menebak: angka yang tidak terlihat jelas diisi null.
 
 Jenis screenshot (isi "kind"):
-- "okok": halaman Details aplikasi timbangan OKOK (Weight, BMI, Fat(%), Body fat weight, Skeletal muscle mass percentage, Skeletal muscle weight, Muscle Percent, Muscle weight, Water(%), Weight of water, V-fat, Metabolism). Isi objek "okok". Metabolism -> bmr_kcal. Skeletal muscle -> smm_pct/smm_kg. Muscle Percent/Muscle weight -> muscle_pct/muscle_kg. Abaikan Height.
+- "okok": halaman Details aplikasi timbangan OKOK (Weight, BMI, Fat(%), Body fat weight, Skeletal muscle mass percentage, Skeletal muscle weight, Muscle Percent, Muscle weight, Water(%), Weight of water, V-fat, Metabolism). Isi objek "okok". Metabolism -> bmr_kcal. Skeletal muscle -> smm_pct/smm_kg. Muscle Percent/Muscle weight -> muscle_pct/muscle_kg. Height -> height_cm. Teks status kecil berwarna di bawah tiap angka (mis. Obese, High, Perfect, Normal, Low) salin apa adanya ke "labels" dengan kunci yang sama; null kalau tidak ada.
 - "nutrition": ringkasan makan harian Huawei Health (Total consumed, Calorie deficit, Breakfast/Lunch/Dinner). kcal_consumed = angka "Total consumed" yang sudah dimakan (angka sebelum garis miring, BUKAN targetnya). protein_g hanya bila tertulis. day bila tanggal terlihat.
 - "daily": ringkasan aktivitas harian Huawei Health / smartwatch, termasuk layar "Today" (cincin Move/Exercise/Stand, langkah, Heart, Sleep). Isi objek "daily":
   burned_kcal = kalori AKTIF hari itu: angka "Move" (contoh "158 /270 kcal" = 158, BUKAN target 270). Kalau hanya ada "Active calories" harian, pakai itu. JANGAN pakai kalori total yang sudah termasuk BMR.

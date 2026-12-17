@@ -31,6 +31,7 @@ export type BodyComp = {
   water_kg: number | null;
   vfat: number | null;
   bmr_kcal: number | null;
+  labels: string | null; // JSON label status OKOK
 };
 
 export type Cardio = {
@@ -57,7 +58,7 @@ export async function getDailyLogs(username: string): Promise<DailyLog[]> {
 
 export async function getBodyComps(username: string): Promise<BodyComp[]> {
   return q<BodyComp>(
-    `SELECT id, day, weight_kg, bmi, fat_pct, fat_kg, smm_pct, smm_kg, muscle_pct, muscle_kg, water_pct, water_kg, vfat, bmr_kcal
+    `SELECT id, day, weight_kg, bmi, fat_pct, fat_kg, smm_pct, smm_kg, muscle_pct, muscle_kg, water_pct, water_kg, vfat, bmr_kcal, labels
      FROM body_comp WHERE username = $1 ORDER BY day, id`,
     [username],
   );

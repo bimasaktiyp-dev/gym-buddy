@@ -108,6 +108,8 @@ export default function Uploader({ today, isFirst, only }: { today: string; isFi
               {isFirst && <p className="mb-2 text-xs text-mint-dark dark:text-mint">Ini data OKOK pertama kamu: setelah disimpan, versi lengkap Komposisi tubuh terbuka.</p>}
               <ActionForm key={st.n} action={saveBodyComp} submitLabel="Simpan body comp" onSuccess={() => setSaved(true)}>
                 <input type="hidden" name="source" value="okok" />
+                <input type="hidden" name="labels" value={JSON.stringify(st.data.okok.labels ?? null)} />
+                {st.data.okok.height_cm != null && <input type="hidden" name="height_cm" value={st.data.okok.height_cm} />}
                 <DayField defaultValue={today} max={today} label="Tanggal timbang" />
                 <BodyCompFields d={st.data.okok} />
               </ActionForm>
