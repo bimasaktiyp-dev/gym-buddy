@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { Calculator, Camera, GlassWater, HeartHandshake, LayoutDashboard, LogOut, NotebookPen, UserRound } from "lucide-react";
 import { Logo } from "./Brand";
 import { logout } from "@/app/actions/auth";
+import { ThemeButton } from "./Theme";
 
 const MENU = [
   { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
@@ -51,6 +52,7 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
         <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
           <span className="flex size-9 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-sm font-bold text-white">{name[0]}</span>
           <span className="flex-1 text-sm font-semibold">{name}</span>
+          <ThemeButton className="size-8 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10" />
           <form action={logout}>
             <button className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-white/10" aria-label="Keluar">
               <LogOut className="size-4" />

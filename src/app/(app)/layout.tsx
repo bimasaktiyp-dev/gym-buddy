@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Calculator } from "lucide-react";
+import { ThemeButton } from "@/components/Theme";
 import { Logo } from "@/components/Brand";
 import Navigation from "@/components/BottomNav";
 import { requireUser } from "@/lib/auth";
@@ -19,6 +20,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
               <Logo size={28} />
             </Link>
             <div className="flex items-center gap-2">
+              <ThemeButton className="border border-slate-200 bg-white text-slate-600 dark:border-white/10 dark:bg-navy-850 dark:text-slate-300" />
               <Link
                 href="/kalkulator"
                 aria-label="Kalkulator"

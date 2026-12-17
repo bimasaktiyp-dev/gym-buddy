@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Mode gelap dipilih lewat kelas .dark di <html> (switch Terang/Gelap/Otomatis), bukan otomatis dari HP. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Warna diambil dari logo Gym Buddy: navy, biru dumbbell, toska panah. */
 @theme inline {
   --color-navy-950: #061020;
@@ -16,7 +19,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   /* Warna seri grafik (validated palette, slot 1-4) */
   --series-1: #257de0;
   --series-2: #f47230;
@@ -27,17 +30,16 @@
   --chart-grid: #e2e8f0;
   --chart-text: #64748b;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --series-1: #338ced;
-    --series-2: #e76624;
-    --series-3: #00a888;
-    --series-4: #d28e05;
-    --series-5: #e24d8b;
-    --series-6: #9887ef;
-    --chart-grid: #1c3050;
-    --chart-text: #8ca0bd;
-  }
+:root.dark {
+  color-scheme: dark;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #9887ef;
+  --chart-grid: #1c3050;
+  --chart-text: #8ca0bd;
 }
 
 body {

@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ChevronRight, Crown, KeyRound, LogOut, Smartphone, Target, UserPlus } from "lucide-react";
+import { ChevronRight, Crown, KeyRound, LogOut, Palette, Smartphone, Target, UserPlus } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
 import { Field } from "@/components/Fields";
+import { ThemePicker } from "@/components/Theme";
 import { logout } from "@/app/actions/auth";
 import { saveProfile } from "@/app/actions/data";
 import { isMaster, requireUser } from "@/lib/auth";
@@ -46,6 +47,14 @@ export default async function ProfilPage() {
             dievaluasi dari tren berat (Fase 3).
           </p>
         </ActionForm>
+      </section>
+
+      <section className="card">
+        <h2 className="card-title mb-3">
+          <Palette className="size-4 text-brand" /> Tampilan
+        </h2>
+        <ThemePicker />
+        <p className="muted mt-2 text-xs">Tersimpan di HP ini. &quot;Ikut HP&quot; mengikuti mode gelap/terang bawaan HP.</p>
       </section>
 
       <section className="card divide-y divide-slate-100 p-0 dark:divide-white/5">
