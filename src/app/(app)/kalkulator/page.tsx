@@ -30,6 +30,7 @@ export default async function KalkulatorPage() {
         sex={user.sex === "L" || user.sex === "P" ? user.sex : null}
         age={age}
         kcalTarget={user.kcal_target}
+        moveTarget={user.move_target_kcal}
         series={o.series.map((p) => ({ day: p.day, avg7: p.avg7 }))}
         lastHr={withHr ? { avg: withHr.avg_hr!, kind: JENIS_KARDIO[withHr.kind] ?? withHr.kind, day: withHr.day } : null}
       />

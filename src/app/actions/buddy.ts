@@ -125,6 +125,7 @@ export async function setAiLimit(_p: FormState, fd: FormData): Promise<FormState
   const raw = String(fd.get("limit") ?? "").trim();
   const limit = raw === "" ? null : Number(raw);
   if (limit != null && (!Number.isInteger(limit) || limit < 0 || limit > 50)) return { error: "Batas 0–50 foto per hari (kosongkan = tanpa batas)." };
-  await q(`UPDATE users SET ai_daily_limit = $2 WHERE username = $1`, [username, limit]);
+  const rows = await q(`UPDATE users SET ai_daily_limit = $2 WHERE username = $1 RETURNING username`, [username, limit]);
+  if (!rows.length) return { error: "Akun tidak ditemukan." };
   return done(limit == null ? "Tanpa batas." : `Batas diset ${limit} foto/hari.`);
 }

@@ -16,9 +16,11 @@ export const bmiCat = (v: number) => BMI_CATS.find((c) => v < c.max) ?? BMI_CATS
 /** Berat untuk IMT tertentu di tinggi ini. */
 export const weightAtBmi = (b: number, cm: number) => b * (cm / 100) ** 2;
 
-/** Berat badan ideal, rumus Broca yang dimodifikasi (dipakai Kemenkes RI). */
+/** Berat badan ideal, rumus Broca yang dimodifikasi (Kemenkes RI).
+ *  (TB − 100) − 10% pria / 15% wanita; pria < 160 cm dan wanita < 150 cm tidak dipotong. */
 export function idealWeight(cm: number, sex: "L" | "P") {
   const base = cm - 100;
+  if ((sex === "L" && cm < 160) || (sex === "P" && cm < 150)) return base;
   return base - base * (sex === "L" ? 0.1 : 0.15);
 }
 

@@ -10,7 +10,7 @@ import BudgetSim from "./BudgetSim";
 
 export const metadata = { title: "Anggota" };
 
-type Member = { username: string; display_name: string; role: string; must_change_password: boolean; buddies: number; ai_daily_limit: number | null; ai_today: number };
+type Member = { username: string; display_name: string; role: string; must_change_password: boolean; buddies: number; ai_daily_limit: number | null; ai_today: number; okok: boolean };
 
 export default async function AnggotaPage() {
   const me = await requireMaster();
@@ -19,6 +19,7 @@ export default async function AnggotaPage() {
       `SELECT u.username, u.display_name, u.role, u.must_change_password,
               (SELECT count(*)::int FROM buddy_link b WHERE b.status = 'accepted' AND (b.from_user = u.username OR b.to_user = u.username)) AS buddies,
               u.ai_daily_limit,
+              EXISTS (SELECT 1 FROM body_comp c WHERE c.username = u.username) AS okok,
               (SELECT count(*)::int FROM ai_usage a WHERE a.username = u.username
                  AND a.at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta')) AS ai_today
          FROM users u ORDER BY u.created_at, u.username`,
@@ -94,6 +95,9 @@ export default async function AnggotaPage() {
                     {m.display_name}
                     {m.role === "master" && <span className="chip bg-amber-400/15 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300"><Crown className="size-3" /> master</span>}
                     {m.must_change_password && <span className="chip bg-slate-500/10 px-1.5 py-0 text-[10px] text-slate-500">belum login</span>}
+                    <span className={`chip px-1.5 py-0 text-[10px] ${m.okok ? "bg-mint/15 text-mint-dark dark:text-mint" : "bg-slate-500/10 text-slate-500"}`}>
+                      {m.okok ? "Lengkap (OKOK)" : "Standar"}
+                    </span>
                   </div>
                   <div className="muted text-xs">
                     @{m.username} · {m.buddies} gym buddy · <Camera className="inline size-3" /> {m.ai_today}
@@ -109,7 +113,7 @@ export default async function AnggotaPage() {
                   </summary>
                   <ActionForm action={setAiLimit} submitLabel="Simpan" className="mt-2 flex items-start gap-2 [&>button]:w-auto [&>button]:py-2.5">
                     <input type="hidden" name="username" value={m.username} />
-                    <input name="limit" type="number" min={0} max={50} defaultValue={m.ai_daily_limit ?? ""} className="input w-24 py-2" placeholder="∞" />
+                    <input name="limit" type="number" min={0} max={50} defaultValue={m.ai_daily_limit ?? ""} className="input w-24 py-2" placeholder="∞" aria-label={`Batas foto AI per hari untuk ${m.display_name}`} />
                     <span className="muted self-center text-xs">/hari</span>
                   </ActionForm>
                 </details>
@@ -119,7 +123,7 @@ export default async function AnggotaPage() {
                   </summary>
                   <ActionForm action={resetMemberPassword} submitLabel="Reset" className="mt-2 flex items-start gap-2 [&>button]:w-auto [&>button]:py-2.5">
                     <input type="hidden" name="username" value={m.username} />
-                    <input name="password" type="text" className="input flex-1 py-2" placeholder="password sementara" minLength={8} required autoComplete="off" />
+                    <input name="password" type="text" className="input flex-1 py-2" placeholder="password sementara" minLength={8} required autoComplete="off" aria-label={`Password sementara untuk ${m.display_name}`} />
                   </ActionForm>
                 </details>
                 </div>

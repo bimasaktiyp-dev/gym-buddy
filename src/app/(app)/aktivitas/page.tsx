@@ -162,7 +162,7 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
             {/* Grafik mingguan */}
             <section className={`card ${sport === "semua" ? "" : "md:col-span-2"}`}>
               <h2 className="card-title mb-3">
-                <BarChart3 className="size-4 text-brand" /> Sesi per minggu
+                <BarChart3 className="size-4 text-brand" /> Sesi per minggu <span className="muted text-xs font-normal">· {nWeeks} minggu terakhir</span>
               </h2>
               <WeeklyChart weeks={weeks} kinds={kinds} names={JENIS_KARDIO} colors={WARNA_SPORT} />
               {(bestKcal?.active_kcal || longest?.duration_min) && (

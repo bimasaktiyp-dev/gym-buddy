@@ -54,7 +54,7 @@ function Tile({ label, value, unit, delta, t, digits = 1, spark, color }: {
       </div>
       <div className="mt-1.5 text-2xl font-bold tracking-tight tabular-nums">
         {fmt(value, digits)}
-        <span className="ml-1 text-xs font-medium text-slate-400">{unit}</span>
+        {value != null && unit && <span className="ml-1 text-xs font-medium text-slate-400">{unit}</span>}
       </div>
       <Delta v={delta} unit={unit} digits={digits} />
       <div className="mt-2">

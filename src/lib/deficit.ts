@@ -67,8 +67,8 @@ export function suggestMoveTarget(weight: number | null) {
   return Math.min(700, Math.max(250, Math.round((perMinute * 60) / 50) * 50));
 }
 
-/** Menit jalan cepat (MET 4,3) untuk membakar `kcal` pada berat ini. */
+/** Menit jalan cepat (MET 4,3; bersih 3,3 karena kalori aktif jam tidak termasuk BMR) untuk membakar `kcal` pada berat ini. */
 export function walkMinutes(kcal: number, weight: number | null) {
-  const perMin = (4.3 * 3.5 * (weight ?? 80)) / 200;
+  const perMin = ((4.3 - 1) * 3.5 * (weight ?? 80)) / 200;
   return Math.max(5, Math.round(kcal / perMin / 5) * 5);
 }

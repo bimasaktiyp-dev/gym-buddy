@@ -17,7 +17,7 @@ export default function EditSheet({ title, action, children }: {
       <button
         type="button"
         onClick={() => ref.current?.showModal()}
-        className="inline-flex items-center gap-1 text-xs font-medium text-brand underline dark:text-[#6aa8ff]"
+        className="inline-flex h-8 items-center gap-1 rounded-full border border-brand/30 px-2.5 text-xs font-medium text-brand dark:text-[#6aa8ff]"
       >
         <Pencil className="size-3" /> ubah
       </button>

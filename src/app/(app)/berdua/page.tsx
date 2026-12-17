@@ -9,7 +9,7 @@ import { MAX_BUDDIES, getBuddyState } from "@/lib/buddy";
 import { getOverview } from "@/lib/data";
 import { formatDay } from "@/lib/dates";
 
-export const metadata = { title: "Gym Buddy" };
+export const metadata = { title: "Buddy" };
 
 // Warna ikut orangnya: kamu selalu warna 1, buddy sesuai urutan jadi buddy.
 const SERI = ["var(--series-1)", "var(--series-2)", "var(--series-3)", "var(--series-4)", "var(--series-5)", "var(--series-6)"];

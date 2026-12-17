@@ -12,6 +12,7 @@ type Props = {
   sex: "L" | "P" | null;
   age: number | null;
   kcalTarget: number;
+  moveTarget: number;
   series: { day: string; avg7: number }[];
   lastHr: { avg: number; kind: string; day: string } | null;
 };
@@ -183,7 +184,8 @@ export default function Calculator(p: Props) {
   const [h, setH] = useState(p.height != null ? String(p.height) : "");
   const [sex, setSex] = useState<"L" | "P">(p.sex ?? "L");
   const [age, setAge] = useState(p.age != null ? String(p.age) : "");
-  const [act, setAct] = useState(1);
+  // Default "Jarang gerak": olahraga dihitung terpisah lewat kalori aktif (Move), jadi tidak dobel.
+  const [act, setAct] = useState(0);
   const [deficit, setDeficit] = useState(500);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const [pending, start] = useTransition();
@@ -284,7 +286,7 @@ export default function Calculator(p: Props) {
                         <span className="font-semibold">{a.label}</span>
                         <span className="muted block text-[11px]">{a.desc}</span>
                       </span>
-                      <span className="muted text-xs tabular-nums">×{a.f}</span>
+                      <span className="muted text-xs tabular-nums">×{a.f.toLocaleString("id-ID")}</span>
                     </button>
                   ))}
                 </div>
@@ -412,7 +414,7 @@ export default function Calculator(p: Props) {
                 <h2 className="card-title">Dari mana angkanya</h2>
                 {[
                   { t: "BMR (energi saat istirahat)", v: energy.base, c: "var(--series-3)" },
-                  { t: `Total harian (TDEE, ×${ACTIVITY[act].f})`, v: energy.tdee, c: "var(--series-1)" },
+                  { t: `Total harian (TDEE, ×${ACTIVITY[act].f.toLocaleString("id-ID")})`, v: energy.tdee, c: "var(--series-1)" },
                   { t: `Target makan (−${Math.round(energy.tdee - energy.target)})`, v: energy.target, c: "var(--series-4)" },
                 ].map((row) => (
                   <div key={row.t}>
@@ -430,6 +432,18 @@ export default function Calculator(p: Props) {
                     Target ditahan di batas aman minimal {energy.floor.toLocaleString("id-ID")} kcal/hari.
                   </p>
                 )}
+                {(() => {
+                  const gaugeGoal = Math.round(energy.base + p.moveTarget - energy.target);
+                  return (
+                    <p className={`rounded-xl px-3 py-2 text-xs ${gaugeGoal < 250 ? "bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300" : "bg-slate-50 dark:bg-white/5"}`}>
+                      Di gauge dashboard (cara Huawei): BMR {Math.round(energy.base).toLocaleString("id-ID")} + target Move{" "}
+                      {p.moveTarget.toLocaleString("id-ID")} − target makan {energy.target.toLocaleString("id-ID")} ={" "}
+                      <b>defisit rencana {gaugeGoal.toLocaleString("id-ID")} kcal</b>.
+                      {gaugeGoal < 250 &&
+                        " Terlalu kecil: tingkat aktivitas yang dipilih sudah menghitung olahraga. Pilih \"Jarang gerak\" atau naikkan target Move di Profil."}
+                    </p>
+                  );
+                })()}
                 <ul className="muted list-disc space-y-1 pl-4 text-xs">
                   <li>Olahraga (tenis, renang, treadmill) tidak menambah jatah makan. Anggap itu bonus percepatan.</li>
                   <li>Protein ±1,6 g per kg berat ideal ≈ {Math.round(idealWeight(cm, sex) * 1.6)} g/hari, biar otot tidak ikut hilang.</li>

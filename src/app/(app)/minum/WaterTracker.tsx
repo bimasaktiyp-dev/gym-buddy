@@ -169,7 +169,7 @@ export default function WaterTracker({ entries, target, glass, byDay, customTarg
         </button>
         {err && <p className="text-xs text-red-600">{err}</p>}
         {last && (
-          <button type="button" disabled={pending || last.id < 0} onClick={() => remove(last.id)} className="muted -mt-1 inline-flex items-center gap-1 text-xs underline disabled:opacity-40">
+          <button type="button" disabled={pending || last.id < 0} onClick={() => remove(last.id)} className="muted -mt-1 inline-flex min-h-9 items-center gap-1 px-2 text-xs underline disabled:opacity-40">
             <Undo2 className="size-3.5" /> Batalkan yang terakhir ({last.ml} ml)
           </button>
         )}

@@ -48,7 +48,7 @@ export async function saveWeight(_p: FormState, fd: FormData): Promise<FormState
   if (!day) return { error: "Tanggal tidak valid." };
   if (w == null || !inRange(w, 30, 300)) return { error: "Berat harus antara 30–300 kg." };
   await upsertDaily(user.username, day, "weight_kg", w);
-  return done(`Berat ${w} kg tersimpan.`);
+  return done(`Berat ${w.toLocaleString("id-ID")} kg tersimpan.`);
 }
 
 export async function saveNutrition(_p: FormState, fd: FormData): Promise<FormState> {

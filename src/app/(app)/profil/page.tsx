@@ -55,8 +55,9 @@ export default async function ProfilPage() {
             <Field name="move_target_kcal" label="Target kalori aktif (Move)" unit="kcal/hari" defaultValue={user.move_target_kcal} inputMode="numeric" step="1" required />
           </div>
           <p className="muted text-xs">
-            Target kalori awal 2.000–2.100 kcal (Bima). Samakan juga target di Huawei Health secara manual. Setelah 3–4 minggu, target akan
-            dievaluasi dari tren berat (Fase 3).
+            Belum tahu target kalori? Hitung di{" "}
+            <Link href="/kalkulator#kalori" className="font-semibold text-brand underline dark:text-[#6aa8ff]">Kalkulator → Kalori</Link>, lalu
+            ketuk &quot;Pakai sebagai target&quot;. Samakan juga target di Huawei Health. Evaluasi lagi setelah 3–4 minggu dari tren berat.
           </p>
           {saranMove != null && (
             <p className="rounded-2xl bg-brand/10 p-3 text-xs leading-relaxed">

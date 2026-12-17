@@ -77,7 +77,7 @@ export default function DeficitCard({
   let msg: string;
   if (today.level === "kosong") msg = "Isi kalori makan hari ini supaya defisitnya bisa dicek.";
   else if (today.level === "aman")
-    msg = today.deficit != null ? `Perkiraan defisit ${n(today.deficit)} kcal. Kalau konsisten begini ≈ ${((today.deficit * 7) / 7700).toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg/minggu.` : "Makan masih di bawah batas. Pertahankan!";
+    msg = today.deficit != null ? `Perkiraan defisit sampai akhir hari ${n(today.deficit)} kcal. Kalau konsisten begini ≈ ${((today.deficit * 7) / 7700).toLocaleString("id-ID", { maximumFractionDigits: 1 })} kg/minggu.` : "Makan masih di bawah batas. Pertahankan!";
   else if (today.level === "gagal")
     msg = today.deficit != null ? `Makan ${n(today.intake!)} kcal, perkiraan bakar cuma ${n(today.burnEst!)} kcal. Surplus ${n(-today.deficit)} kcal.` : `Makan ${n(today.intake!)} kcal, lewat ${n(today.over)} kcal dari batas.`;
   else msg = today.over > 0 ? `Makan lewat ${n(today.over)} kcal dari batas ${n(target)} kcal.` : `Defisit cuma ${n(today.deficit!)} kcal, di bawah ${MIN_DEFICIT} kcal.`;
@@ -88,7 +88,7 @@ export default function DeficitCard({
       ? "isi kalori makan dulu"
       : today.level === "aman"
         ? today.deficit != null
-          ? `defisit ±${n(today.deficit)} kcal`
+          ? `perkiraan malam ±${n(today.deficit)} kcal`
           : `${n(today.intake!)} / ${n(target)} kcal`
         : today.level === "gagal"
           ? today.deficit != null
@@ -122,7 +122,7 @@ export default function DeficitCard({
           </>
         )}
       </p>
-      {!evening && today.level !== "kosong" && <p className="muted mt-0.5 text-[11px]">Angka sejauh ini. Nilai akhir dilihat malam nanti.</p>}
+      {!evening && today.level !== "kosong" && <p className="muted mt-0.5 text-[11px]">Perkiraan akhir hari: resting dihitung sehari penuh. Gauge di bawah = yang sudah terbakar sampai jam ini, jadi angkanya lebih kecil.</p>}
 
       {/* Saran menutup kelebihan */}
       {need > 0 && (

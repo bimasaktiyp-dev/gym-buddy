@@ -93,7 +93,7 @@ export function WeightTrend({ series, today, target, color = "var(--series-1)" }
           role="tab"
           aria-selected={range === r.key}
           onClick={() => setRange(r.key)}
-          className={`rounded-[10px] px-2.5 py-1 text-[11px] font-semibold transition ${range === r.key ? "bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white" : "text-slate-500"}`}
+          className={`min-h-8 rounded-[10px] px-3 py-1.5 text-xs font-semibold transition ${range === r.key ? "bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white" : "text-slate-500"}`}
         >
           {r.label}
         </button>
