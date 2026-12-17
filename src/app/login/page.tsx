@@ -27,7 +27,6 @@ export default function LoginPage() {
             </div>
           </ActionForm>
         </div>
-        <p className="mt-6 text-center text-xs text-white/40">Khusus Bima & Winda</p>
       </div>
     </main>
   );
