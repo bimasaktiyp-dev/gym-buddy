@@ -30,7 +30,8 @@ export default function InputTabs({ today }: { today: string }) {
   }, []);
 
   return (
-    <section className="card p-0">
+    // min-w-0: tanpa ini baris tab melebarkan kartu (488px di HP 375px) → halaman harus di-zoom out
+    <section className="card min-w-0 p-0">
       <div className="flex gap-1 overflow-x-auto border-b border-slate-100 p-2 dark:border-white/5" role="tablist">
         {TABS.map((t) => (
           <button

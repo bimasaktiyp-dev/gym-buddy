@@ -1,33 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
-/** Bungkus kartu: muncul pelan (naik + fade) saat masuk layar. `delay` dalam ms untuk efek berurutan. */
+/**
+ * Bungkus kartu: muncul pelan (naik + fade) langsung dari CSS.
+ * Dulu menunggu JavaScript + IntersectionObserver dulu → di HP isi halaman kosong 1–2 detik sebelum muncul.
+ */
 export function Reveal({ children, delay = 0, className = "", as: Tag = "div" }: { children: React.ReactNode; delay?: number; className?: string; as?: "div" | "section" }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    if (!("IntersectionObserver" in window)) {
-      el.dataset.shown = "";
-      return;
-    }
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) {
-            (e.target as HTMLElement).dataset.shown = "";
-            io.unobserve(e.target);
-          }
-        }
-      },
-      { rootMargin: "0px 0px -8% 0px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
   return (
-    <Tag ref={ref} className={`reveal ${className}`} style={{ "--d": `${delay}ms` } as React.CSSProperties}>
+    <Tag className={`reveal ${className}`} style={{ "--d": `${Math.min(delay, 120)}ms` } as React.CSSProperties}>
       {children}
     </Tag>
   );

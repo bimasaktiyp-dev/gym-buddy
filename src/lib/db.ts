@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "crypto";
 import { mkdir } from "fs/promises";
 import path from "path";
 import { neon } from "@neondatabase/serverless";
@@ -151,7 +152,20 @@ const AKUN_AWAL = [
   { username: "winda", display_name: "Winda" },
 ];
 
+// Versi skema = hash isi SCHEMA, jadi otomatis berubah kalau SCHEMA diubah (tidak perlu dinaikkan manual).
+const SCHEMA_VERSION = createHash("sha1").update(SCHEMA.join("\n")).digest("hex").slice(0, 12);
+
+/**
+ * Dulu: ~30 perintah CREATE/ALTER dijalankan satu per satu setiap server Vercel "bangun" (cold start),
+ * masing-masing bolak-balik ke database → halaman pertama lambat. Sekarang cukup 1 query cek versi.
+ */
 async function init(run: Runner) {
+  try {
+    const r = await run(`SELECT v FROM app_meta WHERE k = 'schema'`);
+    if (r[0]?.v === SCHEMA_VERSION) return;
+  } catch {
+    // tabel app_meta belum ada → database baru / versi lama, lanjut migrasi
+  }
   for (const s of SCHEMA) await run(s);
   // Akun dibuat sekali, dengan password awal dari env. Pendaftaran publik tidak ada.
   const ada = await run(`SELECT count(*)::int AS n FROM users`);
@@ -165,6 +179,8 @@ async function init(run: Runner) {
       );
     }
   }
+  await run(`CREATE TABLE IF NOT EXISTS app_meta (k text PRIMARY KEY, v text NOT NULL)`);
+  await run(`INSERT INTO app_meta (k, v) VALUES ('schema', $1) ON CONFLICT (k) DO UPDATE SET v = EXCLUDED.v`, [SCHEMA_VERSION]);
 }
 
 async function getRunner() {

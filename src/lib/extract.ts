@@ -41,7 +41,7 @@ export const ExtractSchema = z.object({
     .nullable(),
   workout: z
     .object({
-      kind: z.enum(["tennis", "renang", "treadmill", "lainnya"]),
+      kind: z.enum(["tennis", "renang", "treadmill", "gym", "lari", "sepeda", "lainnya"]),
       day: z.string().nullable(),
       start_time: z.string().nullable(),
       duration_min: num,
@@ -68,7 +68,7 @@ Jenis screenshot (isi "kind"):
   sleep_h = tidur dalam jam desimal ("4 h 56 min" = 4.93).
   resting_hr = HANYA bila tertulis "Resting heart rate"/detak istirahat. "Heart rate 80 bpm" biasa (detak terakhir) BUKAN resting → null.
   day bila tanggal hari itu terlihat jelas; layar "Today" tanpa tanggal → null (dianggap hari ini). Tanggal kecil di kartu lain (mis. "15/12 Tennis") bukan tanggal layar.
-- "workout": catatan olahraga Huawei Health / smartwatch. kind: tennis, renang (swimming), treadmill (indoor run/walk di treadmill), selain itu lainnya. duration_min = durasi dalam menit (contoh 03:05:06 = 185.1). active_kcal = "Active calories" (BUKAN kcal total). avg_hr = Avg heart rate. training_load = Training load. aerobic_te = Aerobic training stress / aerobic training effect. recovery_h = Recovery time dalam jam. day = tanggal (YYYY-MM-DD), start_time = jam mulai (HH:MM).
+- "workout": catatan olahraga Huawei Health / smartwatch. kind: tennis, renang (swimming), treadmill (indoor run/walk di treadmill), gym (strength training / functional training / latihan beban), lari (outdoor run), sepeda (cycling / indoor cycling), selain itu lainnya. duration_min = durasi dalam menit (contoh 03:05:06 = 185.1). active_kcal = "Active calories" (BUKAN kcal total). avg_hr = Avg heart rate. training_load = Training load. aerobic_te = Aerobic training stress / aerobic training effect. recovery_h = Recovery time dalam jam. day = tanggal (YYYY-MM-DD), start_time = jam mulai (HH:MM).
 - "trainer_program": daftar latihan gym dari pelatih (belum diproses, cukup isi note).
 - "unknown": selain itu.
 

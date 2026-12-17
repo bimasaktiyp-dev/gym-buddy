@@ -32,7 +32,7 @@ export default async function InputPage() {
         </Link>
       </header>
 
-      <div className="grid gap-4 md:grid-cols-[1.1fr_1fr] md:gap-6">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-6">
         <InputTabs today={today} />
 
         <div className="space-y-4 md:space-y-6">

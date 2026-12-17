@@ -271,7 +271,7 @@ function ReminderPicker() {
   const [every, setEvery] = useState(2);
   const times: string[] = [];
   for (let h = from; h <= to; h += every) times.push(`${String(h).padStart(2, "0")}.00`);
-  const sel = "input py-2 text-sm";
+  const sel = "input py-2"; // teks 16px: di iPhone, <16px bikin layar auto-zoom saat diketuk
   return (
     <div className="mt-3 rounded-2xl bg-slate-50 p-3 dark:bg-navy-950/60">
       <p className="text-xs font-semibold">Pengingat di Kalender HP</p>

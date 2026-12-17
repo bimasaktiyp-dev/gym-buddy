@@ -45,6 +45,18 @@
 body {
   @apply bg-[#f2f5fa] text-slate-900 dark:bg-navy-950 dark:text-slate-100;
   -webkit-tap-highlight-color: transparent;
+  /* Pengaman: elemen yang kelebaran tidak boleh bikin halaman bisa digeser ke samping / harus di-zoom out.
+     clip (bukan hidden) supaya header sticky tetap jalan. */
+  overflow-x: clip;
+}
+
+/* iPhone otomatis zoom kalau kolom isian < 16px dan tidak zoom balik. Kunci 16px di HP. */
+@media (max-width: 767px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
 }
 
 @utility card {
@@ -110,10 +122,13 @@ body {
 @keyframes gb-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-12deg); } 75% { transform: rotate(12deg); } }
 
 /* Kartu muncul saat masuk layar (kelas diberi oleh komponen Reveal) */
-.reveal { opacity: 0; transform: translateY(14px); }
-.reveal[data-shown] { animation: gb-rise 0.55s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+/* Tidak menunggu JS: konten langsung ada, hanya animasi singkat. */
+.reveal { animation: gb-rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
 /* Halaman baru */
-.page-enter { animation: gb-rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+/* Jarum gauge defisit: berputar dari kiri ke posisinya */
+@keyframes gb-needle { from { transform: rotate(-90deg); } to { transform: rotate(var(--a)); } }
+.gauge-needle { transform: rotate(var(--a)); transform-box: view-box; animation: gb-needle 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+.page-enter { animation: gb-rise 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 /* Garis grafik tergambar (path pakai pathLength="1") */
 .draw { stroke-dasharray: 1; animation: gb-draw 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
 /* Batang tumbuh dari bawah */
@@ -126,4 +141,5 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal[data-shown], .page-enter, .draw, .bar-grow, .ring-fill, .bar-fill { animation: none !important; opacity: 1; transform: none; stroke-dasharray: none; }
+  .gauge-needle { animation: none !important; }
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { q } from "./db";
@@ -27,12 +28,13 @@ export async function getAllUsers(): Promise<User[]> {
   return q<User>(`SELECT ${KOLOM} FROM users ORDER BY created_at, username`);
 }
 
-export async function getCurrentUser(): Promise<User | null> {
+/** Sekali per request (layout + halaman dulu masing-masing query sendiri). */
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const payload = verifyToken((await cookies()).get(SESSION_COOKIE)?.value);
   if (!payload) return null;
   const rows = await q<User>(`SELECT ${KOLOM} FROM users WHERE username = $1`, [payload.u]);
   return rows[0] ?? null;
-}
+});
 
 /** Wajib login. Kalau masih pakai password awal, dipaksa ganti dulu. */
 export async function requireUser(): Promise<User> {

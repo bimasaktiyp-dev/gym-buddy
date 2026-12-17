@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { q } from "./db";
 
 /** Maksimal gym buddy (yang sudah menerima + undangan keluar yang menunggu). */
@@ -41,9 +42,19 @@ export async function getBuddyState(me: string) {
   return { incoming, outgoing, buddies, candidates, used: buddies.length + outgoing.length };
 }
 
+/** Undangan yang menunggu jawaban saya (ringan; dipakai layout & dashboard, sekali per request). */
+export const getIncomingInvites = cache(async (me: string): Promise<Invite[]> => {
+  const rows = await q<{ id: number; username: string; display_name: string; created_at: string | Date }>(
+    `SELECT b.id, b.from_user AS username, u.display_name, b.created_at
+       FROM buddy_link b JOIN users u ON u.username = b.from_user
+      WHERE b.to_user = $1 AND b.status = 'pending' ORDER BY b.created_at`,
+    [me],
+  );
+  return rows.map((r) => ({ ...r, created_at: new Date(r.created_at).toISOString() }));
+});
+
 export async function countIncomingInvites(me: string) {
-  const [r] = await q<{ n: number }>(`SELECT count(*)::int AS n FROM buddy_link WHERE to_user = $1 AND status = 'pending'`, [me]);
-  return Number(r?.n ?? 0);
+  return (await getIncomingInvites(me)).length;
 }
 
 /** Jumlah buddy aktif + undangan keluar yang menunggu. */

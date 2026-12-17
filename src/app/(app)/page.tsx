@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Activity, Camera, ChevronRight, Flame, Footprints, Moon, Scale, Utensils, Zap } from "lucide-react";
 import DayFlags from "@/components/DayFlags";
 import QuickActions from "@/components/QuickActions";
-import { getBuddyState } from "@/lib/buddy";
+import { getIncomingInvites } from "@/lib/buddy";
+import DeficitGauge from "@/components/DeficitGauge";
 import DeficitCard from "@/components/DeficitCard";
 import { baseBurn, dayDeficit } from "@/lib/deficit";
 import { CountUp, Reveal } from "@/components/Motion";
@@ -10,14 +11,10 @@ import { Donut, EnergyBars, Ring, WeightTrend } from "@/components/Charts";
 import { MainStats, ProgressBar, fmt, signed } from "@/components/Stats";
 import { requireUser } from "@/lib/auth";
 import { getOverview, getWaterSummary, JENIS_KARDIO, waterTarget } from "@/lib/data";
+import { WARNA_SPORT } from "@/lib/constants";
 import { formatDay } from "@/lib/dates";
 
-const KARDIO_WARNA: Record<string, string> = {
-  tennis: "var(--series-1)",
-  renang: "var(--series-2)",
-  treadmill: "var(--series-3)",
-  lainnya: "var(--series-4)",
-};
+const KARDIO_WARNA = WARNA_SPORT;
 
 function sapaan() {
   const jam = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
@@ -63,7 +60,7 @@ function MiniStat({ icon: Icon, label, value, sub }: { icon: typeof Scale; label
 
 export default async function Dashboard() {
   const user = await requireUser();
-  const [o, water, buddy] = await Promise.all([getOverview(user.username, user.milestone_pct), getWaterSummary(user.username), getBuddyState(user.username)]);
+  const [o, water, incoming] = await Promise.all([getOverview(user.username, user.milestone_pct), getWaterSummary(user.username), getIncomingInvites(user.username)]);
   const t = o.todayLog;
   const latihanDone = o.cardioToday.length > 0 || !!t?.gym || !!t?.rest_day;
   const latihan = o.cardioToday.length
@@ -74,8 +71,12 @@ export default async function Dashboard() {
         ? "Istirahat"
         : "Belum";
   const profilKurang = !user.height_cm || !user.birth_year || !user.sex;
-  // Status defisit: BMR dari berat terkini (rata-rata 7 hari)
-  const base = baseBurn(user, o.currentAvg ?? o.latest?.weight_kg ?? null, Number(o.today.slice(0, 4)));
+  // Status defisit: BMR dari profil + berat terkini (rata-rata 7 hari).
+  // Profil belum lengkap → pakai BMR hasil timbangan OKOK terakhir.
+  const baseProfil = baseBurn(user, o.currentAvg ?? o.latest?.weight_kg ?? null, Number(o.today.slice(0, 4)));
+  const okokBmr = [...o.comps].reverse().find((c) => c.bmr_kcal)?.bmr_kcal ?? null;
+  const base = baseProfil ?? (okokBmr ? okokBmr * 1.2 : null);
+  const baseSource = baseProfil != null ? "profil" : okokBmr ? "okok" : null;
   const defWeek = o.days7.map((d) => dayDeficit(d.day, d.kcal, d.burned, base, user.kcal_target));
   const defToday = defWeek[defWeek.length - 1];
   const jamWib = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone: "Asia/Jakarta" }).format(new Date()));
@@ -98,12 +99,12 @@ export default async function Dashboard() {
   return (
     <div className="space-y-4 md:space-y-6">
       {/* Undangan gym buddy masuk */}
-      {buddy.incoming.length > 0 && (
+      {incoming.length > 0 && (
         <Link href="/berdua" className="page-enter -mb-1 flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-xs font-bold text-white">{buddy.incoming[0].display_name[0]}</span>
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-xs font-bold text-white">{incoming[0].display_name[0]}</span>
           <span className="min-w-0 flex-1">
-            <b>{buddy.incoming[0].display_name}</b> mengundang kamu jadi gym buddy
-            {buddy.incoming.length > 1 && <span className="muted"> (+{buddy.incoming.length - 1} lagi)</span>}
+            <b>{incoming[0].display_name}</b> mengundang kamu jadi gym buddy
+            {incoming.length > 1 && <span className="muted"> (+{incoming.length - 1} lagi)</span>}
           </span>
           <span className="shrink-0 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white">Lihat</span>
         </Link>
@@ -154,6 +155,18 @@ export default async function Dashboard() {
             </Link>
           )}
         </div>
+      </Reveal>
+
+      {/* Gauge defisit kalori (ala "Stay Fit" Huawei) */}
+      <Reveal delay={40}>
+        <DeficitGauge
+          burned={base != null ? base + (defToday.active ?? 0) : null}
+          burnTarget={base != null ? base + user.move_target_kcal : null}
+          intake={defToday.intake}
+          intakeTarget={user.kcal_target}
+          goal={base != null ? Math.round(base + user.move_target_kcal - user.kcal_target) : null}
+          baseSource={baseSource}
+        />
       </Reveal>
 
       <Reveal delay={60}>
