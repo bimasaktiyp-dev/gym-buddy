@@ -114,18 +114,23 @@ export async function saveCardio(_p: FormState, fd: FormData): Promise<FormState
     return { error: "Ada angka yang tidak masuk akal. Cek lagi." };
   }
   if (start && !/^\d{2}:\d{2}$/.test(start)) return { error: "Jam mulai pakai format HH:MM." };
+  const id = Number(fd.get("id")) || null;
   await q(
-    `INSERT INTO cardio (username, day, start_time, kind, duration_min, active_kcal, avg_hr, training_load, aerobic_te, recovery_h)
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    id
+      ? `UPDATE cardio SET day=$2, start_time=$3, kind=$4, duration_min=$5, active_kcal=$6, avg_hr=$7, training_load=$8, aerobic_te=$9, recovery_h=$10
+          WHERE id=$11 AND username=$1`
+      : `INSERT INTO cardio (username, day, start_time, kind, duration_min, active_kcal, avg_hr, training_load, aerobic_te, recovery_h)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
     [
       user.username, day, start, kind, duration,
       v.active_kcal == null ? null : Math.round(v.active_kcal),
       v.avg_hr == null ? null : Math.round(v.avg_hr),
       v.training_load == null ? null : Math.round(v.training_load),
       v.aerobic_te, v.recovery_h,
+      ...(id ? [id] : []),
     ],
   );
-  return done(`${JENIS_KARDIO[kind]} ${Math.round(duration)} menit tersimpan.`);
+  return done(`${JENIS_KARDIO[kind]} ${Math.round(duration)} menit ${id ? "diperbarui" : "tersimpan"}.`);
 }
 
 const KOMP = ["weight_kg", "bmi", "fat_pct", "fat_kg", "smm_pct", "smm_kg", "muscle_pct", "muscle_kg", "water_pct", "water_kg", "vfat", "bmr_kcal"] as const;
@@ -140,13 +145,54 @@ export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormSta
   for (const k of ["fat_pct", "smm_pct", "muscle_pct", "water_pct"] as const) {
     if (!inRange(v[k], 0, 100)) return { error: "Persentase harus 0–100." };
   }
-  await q(
-    `INSERT INTO body_comp (username, day, ${KOMP.join(", ")}) VALUES ($1, $2, ${KOMP.map((_, i) => `$${i + 3}`).join(", ")})`,
-    [user.username, day, ...KOMP.map((k) => v[k])],
-  );
+  const id = Number(fd.get("id")) || null;
+  if (id) {
+    await q(
+      `UPDATE body_comp SET day = $2, ${KOMP.map((k, i) => `${k} = $${i + 3}`).join(", ")} WHERE id = $${KOMP.length + 3} AND username = $1`,
+      [user.username, day, ...KOMP.map((k) => v[k]), id],
+    );
+  } else {
+    await q(
+      `INSERT INTO body_comp (username, day, ${KOMP.join(", ")}) VALUES ($1, $2, ${KOMP.map((_, i) => `$${i + 3}`).join(", ")})`,
+      [user.username, day, ...KOMP.map((k) => v[k])],
+    );
+  }
   // Berat dari timbangan lengkap juga jadi berat harian hari itu.
   await upsertDaily(user.username, day, "weight_kg", v.weight_kg);
-  return done("Body comp tersimpan.");
+  return done(id ? "Body comp diperbarui." : "Body comp tersimpan.");
+}
+
+/** Ubah semua isi catatan harian satu tanggal sekaligus. Kolom yang dikosongkan jadi kosong. */
+export async function updateDailyLog(_p: FormState, fd: FormData): Promise<FormState> {
+  const user = await requireUser();
+  const day = dayOf(fd);
+  if (!day) return { error: "Tanggal tidak valid." };
+  const v = {
+    weight_kg: num(fd, "weight_kg"),
+    kcal: num(fd, "kcal"),
+    protein_g: num(fd, "protein_g"),
+    burned_kcal: num(fd, "burned_kcal"),
+    steps: num(fd, "steps"),
+    sleep_h: num(fd, "sleep_h"),
+    resting_hr: num(fd, "resting_hr"),
+  };
+  if (!inRange(v.weight_kg, 30, 300)) return { error: "Berat harus antara 30–300 kg." };
+  if (!inRange(v.kcal, 0, 10000) || !inRange(v.burned_kcal, 0, 10000)) return { error: "Kalori harus 0–10.000." };
+  if (!inRange(v.protein_g, 0, 600)) return { error: "Protein harus 0–600 g." };
+  if (!inRange(v.steps, 0, 100000)) return { error: "Langkah harus 0–100.000." };
+  if (!inRange(v.sleep_h, 0, 24)) return { error: "Jam tidur harus 0–24." };
+  if (!inRange(v.resting_hr, 25, 150)) return { error: "Detak istirahat harus 25–150." };
+  const note = String(fd.get("note") ?? "").trim().slice(0, 500) || null;
+  const r = (x: number | null) => (x == null ? null : Math.round(x));
+  await q(
+    `INSERT INTO daily_log (username, day, weight_kg, kcal, protein_g, burned_kcal, steps, sleep_h, resting_hr, note, gym, rest_day)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+     ON CONFLICT (username, day) DO UPDATE SET weight_kg=EXCLUDED.weight_kg, kcal=EXCLUDED.kcal, protein_g=EXCLUDED.protein_g,
+       burned_kcal=EXCLUDED.burned_kcal, steps=EXCLUDED.steps, sleep_h=EXCLUDED.sleep_h, resting_hr=EXCLUDED.resting_hr,
+       note=EXCLUDED.note, gym=EXCLUDED.gym, rest_day=EXCLUDED.rest_day, updated_at=now()`,
+    [user.username, day, v.weight_kg, r(v.kcal), r(v.protein_g), r(v.burned_kcal), r(v.steps), v.sleep_h, r(v.resting_hr), note, fd.get("gym") === "on", fd.get("rest_day") === "on"],
+  );
+  return done("Catatan harian diperbarui.");
 }
 
 export async function setDayFlag(flag: "gym" | "rest_day", value: boolean) {

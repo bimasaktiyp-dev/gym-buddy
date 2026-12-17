@@ -98,3 +98,46 @@ export function CardioFields({ d = {} }: { d?: CardioValues }) {
     </div>
   );
 }
+
+export type DailyValues = {
+  weight_kg?: number | null;
+  kcal?: number | null;
+  protein_g?: number | null;
+  burned_kcal?: number | null;
+  steps?: number | null;
+  sleep_h?: number | null;
+  resting_hr?: number | null;
+  note?: string | null;
+  gym?: boolean;
+  rest_day?: boolean;
+};
+
+/** Semua isi catatan harian satu tanggal, untuk form edit. */
+export function DailyFields({ d = {} }: { d?: DailyValues }) {
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        <Field name="weight_kg" label="Berat" unit="kg" defaultValue={d.weight_kg} />
+        <Field name="kcal" label="Kalori masuk" unit="kcal" defaultValue={d.kcal} inputMode="numeric" />
+        <Field name="protein_g" label="Protein" unit="g" defaultValue={d.protein_g} inputMode="numeric" />
+        <Field name="burned_kcal" label="Kalori aktif (Move)" unit="kcal" defaultValue={d.burned_kcal} inputMode="numeric" />
+        <Field name="steps" label="Langkah" defaultValue={d.steps} inputMode="numeric" step="1" />
+        <Field name="sleep_h" label="Tidur" unit="jam" defaultValue={d.sleep_h} />
+        <Field name="resting_hr" label="Detak istirahat" unit="bpm" defaultValue={d.resting_hr} inputMode="numeric" step="1" />
+      </div>
+      <div className="flex gap-4 text-sm">
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" name="gym" defaultChecked={d.gym} className="size-4 accent-[var(--color-brand)]" /> Latihan gym
+        </label>
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" name="rest_day" defaultChecked={d.rest_day} className="size-4 accent-[var(--color-brand)]" /> Hari istirahat
+        </label>
+      </div>
+      <label className="block">
+        <span className="label">Catatan</span>
+        <textarea name="note" rows={2} maxLength={500} className="input" defaultValue={d.note ?? ""} />
+      </label>
+      <p className="muted text-xs">Kosongkan kolom untuk menghapus angkanya.</p>
+    </div>
+  );
+}

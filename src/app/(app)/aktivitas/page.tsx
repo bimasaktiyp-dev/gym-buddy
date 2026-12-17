@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { BarChart3, Clock, Flame, HeartPulse, ListChecks, Plus, Trophy } from "lucide-react";
 import DeleteButton from "@/components/DeleteButton";
+import EditSheet from "@/components/EditSheet";
+import { CardioFields, DayField } from "@/components/Fields";
 import { SportIcon } from "@/components/SportIcon";
-import { deleteCardio } from "@/app/actions/data";
+import { deleteCardio, saveCardio } from "@/app/actions/data";
 import { RANGES, getActivities, summarize, weekly, type Activity, type RangeKey } from "@/lib/activity";
 import { requireUser } from "@/lib/auth";
 import { JENIS_KARDIO, WARNA_SPORT } from "@/lib/constants";
@@ -223,7 +225,16 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
                           </div>
                         )}
                       </div>
-                      {a.id != null && <DeleteButton what={`${nama(a.kind)} ${formatDay(a.day)}`} onDelete={deleteCardio.bind(null, a.id)} />}
+                      {a.id != null && (
+                        <span className="flex shrink-0 flex-col items-end gap-1.5">
+                          <EditSheet title={`Ubah ${nama(a.kind)}`} action={saveCardio}>
+                            <input type="hidden" name="id" value={a.id} />
+                            <DayField defaultValue={a.day} max={today} />
+                            <CardioFields d={{ ...a, duration_min: a.duration_min ?? undefined }} />
+                          </EditSheet>
+                          <DeleteButton what={`${nama(a.kind)} ${formatDay(a.day)}`} onDelete={deleteCardio.bind(null, a.id)} />
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>

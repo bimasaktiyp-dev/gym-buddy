@@ -1,8 +1,10 @@
 import Link from "next/link";
 import { Camera } from "lucide-react";
 import DeleteButton from "@/components/DeleteButton";
+import EditSheet from "@/components/EditSheet";
+import { BodyCompFields, CardioFields, DailyFields, DayField } from "@/components/Fields";
 import { fmt } from "@/components/Stats";
-import { deleteBodyComp, deleteCardio } from "@/app/actions/data";
+import { deleteBodyComp, deleteCardio, saveBodyComp, saveCardio, updateDailyLog } from "@/app/actions/data";
 import { requireUser } from "@/lib/auth";
 import { getBodyComps, getCardio, getDailyLogs, JENIS_KARDIO } from "@/lib/data";
 import { addDays, formatDay, todayJakarta } from "@/lib/dates";
@@ -18,7 +20,7 @@ export default async function InputPage() {
     getCardio(user.username, addDays(today, -14)),
     getBodyComps(user.username),
   ]);
-  const recentLogs = logs.filter((l) => l.day >= addDays(today, -6)).reverse();
+  const recentLogs = logs.filter((l) => l.day >= addDays(today, -13)).reverse();
 
   return (
     <div className="space-y-4 md:space-y-6">
@@ -37,7 +39,7 @@ export default async function InputPage() {
 
         <div className="space-y-4 md:space-y-6">
           <section className="card">
-            <h2 className="card-title mb-2">Riwayat 7 hari</h2>
+            <h2 className="card-title mb-2">Riwayat 14 hari</h2>
             {recentLogs.length === 0 && <p className="muted text-sm">Belum ada catatan.</p>}
             <ul className="divide-y divide-slate-100 text-sm dark:divide-white/5">
               {recentLogs.map((l) => {
@@ -54,7 +56,13 @@ export default async function InputPage() {
                 ].filter(Boolean);
                 return (
                   <li key={l.day} className="py-2.5">
-                    <div className="font-semibold">{formatDay(l.day, true)}</div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">{formatDay(l.day, true)}</span>
+                      <EditSheet title={`Ubah catatan ${formatDay(l.day, true)}`} action={updateDailyLog}>
+                        <input type="hidden" name="day" value={l.day} />
+                        <DailyFields d={l} />
+                      </EditSheet>
+                    </div>
                     <div className="muted text-xs leading-relaxed tabular-nums">{bits.join(" · ") || "–"}</div>
                     {l.note && <div className="mt-0.5 text-xs italic text-slate-500">“{l.note}”</div>}
                   </li>
@@ -77,7 +85,14 @@ export default async function InputPage() {
                         {c.active_kcal != null ? ` · ${c.active_kcal.toLocaleString("id-ID")} kcal` : ""}
                       </span>
                     </span>
-                    <DeleteButton what="catatan kardio ini" onDelete={deleteCardio.bind(null, c.id)} />
+                    <span className="flex shrink-0 items-center gap-3">
+                      <EditSheet title={`Ubah ${JENIS_KARDIO[c.kind] ?? c.kind}`} action={saveCardio}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <DayField defaultValue={c.day} max={today} />
+                        <CardioFields d={c} />
+                      </EditSheet>
+                      <DeleteButton what="catatan kardio ini" onDelete={deleteCardio.bind(null, c.id)} />
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -97,7 +112,14 @@ export default async function InputPage() {
                         {fmt(c.weight_kg)} kg · lemak {fmt(c.fat_kg)} · otot {fmt(c.smm_kg)} · V-fat {fmt(c.vfat, 0)}
                       </span>
                     </span>
-                    <DeleteButton what="body comp ini" onDelete={deleteBodyComp.bind(null, c.id)} />
+                    <span className="flex shrink-0 items-center gap-3">
+                      <EditSheet title={`Ubah body comp ${formatDay(c.day)}`} action={saveBodyComp}>
+                        <input type="hidden" name="id" value={c.id} />
+                        <DayField defaultValue={c.day} max={today} />
+                        <BodyCompFields d={c} />
+                      </EditSheet>
+                      <DeleteButton what="body comp ini" onDelete={deleteBodyComp.bind(null, c.id)} />
+                    </span>
                   </li>
                 ))}
               </ul>
