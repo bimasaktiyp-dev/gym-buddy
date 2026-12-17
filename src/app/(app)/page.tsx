@@ -5,7 +5,7 @@ import QuickActions from "@/components/QuickActions";
 import { getIncomingInvites } from "@/lib/buddy";
 import DeficitGauge from "@/components/DeficitGauge";
 import DeficitCard from "@/components/DeficitCard";
-import { baseBurn, dayDeficit } from "@/lib/deficit";
+import { baseBurn, dayDeficit, dayFractionWib } from "@/lib/deficit";
 import { CountUp, Reveal } from "@/components/Motion";
 import { Donut, EnergyBars, Ring, WeightTrend } from "@/components/Charts";
 import { MainStats, ProgressBar, fmt, signed } from "@/components/Stats";
@@ -75,7 +75,7 @@ export default async function Dashboard() {
   // Profil belum lengkap → pakai BMR hasil timbangan OKOK terakhir.
   const baseProfil = baseBurn(user, o.currentAvg ?? o.latest?.weight_kg ?? null, Number(o.today.slice(0, 4)));
   const okokBmr = [...o.comps].reverse().find((c) => c.bmr_kcal)?.bmr_kcal ?? null;
-  const base = baseProfil ?? (okokBmr ? okokBmr * 1.2 : null);
+  const base = baseProfil ?? okokBmr ?? null; // = resting satu hari penuh
   const baseSource = baseProfil != null ? "profil" : okokBmr ? "okok" : null;
   const defWeek = o.days7.map((d) => dayDeficit(d.day, d.kcal, d.burned, base, user.kcal_target));
   const defToday = defWeek[defWeek.length - 1];
@@ -160,7 +160,8 @@ export default async function Dashboard() {
       {/* Gauge defisit kalori (ala "Stay Fit" Huawei) */}
       <Reveal delay={40}>
         <DeficitGauge
-          burned={base != null ? base + (defToday.active ?? 0) : null}
+          resting={base != null ? Math.round(base * dayFractionWib()) : null}
+          active={defToday.active ?? 0}
           burnTarget={base != null ? base + user.move_target_kcal : null}
           intake={defToday.intake}
           intakeTarget={user.kcal_target}

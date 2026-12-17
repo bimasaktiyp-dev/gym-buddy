@@ -6,11 +6,23 @@ import { ThemePicker } from "@/components/Theme";
 import { logout } from "@/app/actions/auth";
 import { saveProfile } from "@/app/actions/data";
 import { isMaster, requireUser } from "@/lib/auth";
+import { q } from "@/lib/db";
+import { suggestMoveTarget } from "@/lib/deficit";
 
 export const metadata = { title: "Profil" };
 
 export default async function ProfilPage() {
   const user = await requireUser();
+  // Berat terbaru: timbang pagi (catatan harian) atau timbangan OKOK, mana yang paling baru
+  const [last] = await q<{ weight_kg: number }>(
+    `SELECT weight_kg FROM (
+       SELECT day, weight_kg FROM daily_log WHERE username = $1 AND weight_kg IS NOT NULL
+       UNION ALL SELECT day, weight_kg FROM body_comp WHERE username = $1
+     ) w ORDER BY day DESC LIMIT 1`,
+    [user.username],
+  );
+  const berat = last ? Number(last.weight_kg) : null;
+  const saranMove = suggestMoveTarget(berat);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
       <header className="hero flex items-center gap-4">
@@ -46,6 +58,14 @@ export default async function ProfilPage() {
             Target kalori awal 2.000–2.100 kcal (Bima). Samakan juga target di Huawei Health secara manual. Setelah 3–4 minggu, target akan
             dievaluasi dari tren berat (Fase 3).
           </p>
+          {saranMove != null && (
+            <p className="rounded-2xl bg-brand/10 p-3 text-xs leading-relaxed">
+              <b>Saran target Move: {saranMove.toLocaleString("id-ID")} kcal/hari</b> untuk berat {berat?.toLocaleString("id-ID")} kg
+              (≈ 60 menit gerak sedang). Makin berat badan, makin banyak kalori yang terbakar untuk gerakan yang sama, jadi saran ini ikut
+              turun saat berat turun.
+              {user.move_target_kcal !== saranMove && ` Target kamu sekarang ${user.move_target_kcal.toLocaleString("id-ID")}.`}
+            </p>
+          )}
         </ActionForm>
       </section>
 

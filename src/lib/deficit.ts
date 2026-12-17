@@ -1,7 +1,10 @@
 /* Status defisit kalori harian.
  *
  * Aturan program: kalori olahraga TIDAK menambah jatah makan. Jadi "batas makan" = target kalori dari profil.
- * Perkiraan pengeluaran harian = BMR (Mifflin-St Jeor) × 1,2 (aktivitas dasar) + kalori aktif dari jam (Move).
+ * Logika sama dengan Huawei Health ("Stay Fit"):
+ *   Total terbakar = Resting (BMR) + Active (Move dari jam).
+ *   Resting bertambah sepanjang hari: BMR × (bagian hari yang sudah lewat). Satu hari penuh = BMR.
+ *   Tidak dikali 1,2 karena gerak harian (langkah dll.) sudah masuk ke kalori Active dari jam.
  * Defisit = perkiraan pengeluaran − kalori masuk.
  */
 import { bmr } from "./calc";
@@ -25,7 +28,7 @@ export const MIN_DEFICIT = 250;
 
 export function baseBurn(p: Profile, weight: number | null, year: number) {
   if (!weight || !p.height_cm || !p.birth_year || (p.sex !== "L" && p.sex !== "P")) return null;
-  return bmr(weight, p.height_cm, year - p.birth_year, p.sex) * 1.2;
+  return bmr(weight, p.height_cm, year - p.birth_year, p.sex);
 }
 
 export function dayDeficit(day: string, intake: number | null, active: number | null, base: number | null, target: number): DayDeficit {
@@ -41,6 +44,27 @@ export function dayDeficit(day: string, intake: number | null, active: number | 
     level = over > 200 ? "gagal" : over > 0 ? "tipis" : "aman";
   }
   return { day, level, intake, active, burnEst, deficit, over };
+}
+
+/** Bagian hari (0–1) yang sudah lewat di WIB, untuk menghitung resting kalori "sejauh ini". */
+export function dayFractionWib(now = new Date()) {
+  const [h, m] = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Jakarta" })
+    .format(now)
+    .split(":")
+    .map(Number);
+  return Math.min(1, ((h % 24) * 60 + m) / 1440);
+}
+
+/**
+ * Saran target kalori aktif (Move) per hari, tergantung berat badan.
+ * Kalori aktivitas = MET × 3,5 × kg / 200 per menit, jadi makin berat → makin banyak kalori untuk gerakan yang sama.
+ * Patokan: ±60 menit gerak sedang per hari (jalan cepat / olahraga ringan, MET bersih ±3,3) ≈ 5,8 kcal per kg.
+ * Dibulatkan ke 50 kcal, minimal 250, maksimal 700 (aman untuk pemula).
+ */
+export function suggestMoveTarget(weight: number | null) {
+  if (!weight) return null;
+  const perMinute = (3.3 * 3.5 * weight) / 200;
+  return Math.min(700, Math.max(250, Math.round((perMinute * 60) / 50) * 50));
 }
 
 /** Menit jalan cepat (MET 4,3) untuk membakar `kcal` pada berat ini. */

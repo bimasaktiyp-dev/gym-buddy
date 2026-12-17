@@ -7,14 +7,16 @@ const n = (v: number) => Math.round(v).toLocaleString("id-ID");
  * Gauge setengah lingkaran ala "Stay Fit" Huawei Health.
  * Kiri (merah) = surplus, tengah 0, kanan (hijau) = defisit. Penanda "Goal" = defisit yang direncanakan.
  */
-export default function DeficitGauge({ burned, burnTarget, intake, intakeTarget, goal, baseSource }: {
-  burned: number | null; // perkiraan total terbakar hari ini
+export default function DeficitGauge({ resting, active, burnTarget, intake, intakeTarget, goal, baseSource }: {
+  resting: number | null; // resting (BMR) yang sudah terbakar sampai jam ini
+  active: number; // kalori aktif (Move) hari ini
   burnTarget: number | null; // target total terbakar (base + target Move)
   intake: number | null;
   intakeTarget: number;
   goal: number | null; // defisit yang direncanakan
   baseSource: "profil" | "okok" | null;
 }) {
+  const burned = resting != null ? resting + active : null;
   const deficit = burned != null ? burned - (intake ?? 0) : null;
   const need = Math.max(Math.abs(deficit ?? 0), Math.abs(goal ?? 0)) + 300;
   const R = Math.max(1200, Math.ceil(need / 300) * 300); // rentang skala ±R
@@ -112,6 +114,11 @@ export default function DeficitGauge({ burned, burnTarget, intake, intakeTarget,
             <span className="text-2xl font-bold">{burned == null ? "–" : n(burned)}</span>
             {burnTarget != null && <span className="muted text-sm"> / {n(burnTarget)} kcal</span>}
           </div>
+          {resting != null && (
+            <div className="muted mt-0.5 text-xs tabular-nums">
+              Aktif {n(active)} · Resting {n(resting)}
+            </div>
+          )}
         </div>
         <div className="text-right">
           <div className="muted flex items-center justify-end gap-1.5 text-sm">
@@ -128,7 +135,7 @@ export default function DeficitGauge({ burned, burnTarget, intake, intakeTarget,
         <Info className="mt-px size-3.5 shrink-0" />
         {burned == null
           ? "Lengkapi profil (tinggi, tahun lahir, jenis kelamin) atau timbang di OKOK supaya pembakaran bisa diperkirakan."
-          : `Terbakar = BMR ${baseSource === "okok" ? "dari timbangan OKOK" : "dari profil"} × 1,2 + kalori aktif (Move). Angka Huawei bisa beda karena Huawei menghitung BMR sampai jam sekarang.`}
+          : `Sama seperti Huawei: terbakar = resting + aktif (Move). Resting = BMR ${baseSource === "okok" ? "dari timbangan OKOK" : "dari profil"} yang terus bertambah sampai jam sekarang; target terbakar = BMR sehari penuh + target Move.`}
       </p>
     </section>
   );
