@@ -1,6 +1,6 @@
-import { BellRing, Bot, Camera, Crown, Hourglass, KeyRound, UserPlus, Users } from "lucide-react";
+import { BellRing, Bot, Camera, CircleCheck, Crown, Hourglass, KeyRound, Trash2, UserPlus, Users } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
-import { addMember, resetMemberPassword, setAiLimit } from "@/app/actions/buddy";
+import { addMember, deleteMember, resetMemberPassword, setAiLimit } from "@/app/actions/buddy";
 import { requireMaster } from "@/lib/auth";
 import { getAiUsage } from "@/lib/buddy";
 import { q } from "@/lib/db";
@@ -15,7 +15,8 @@ export const metadata = { title: "Anggota" };
 
 type Member = { username: string; display_name: string; role: string; must_change_password: boolean; buddies: number; ai_daily_limit: number | null; ai_today: number; okok: boolean; premium_until: string | null; req_at: string | null };
 
-export default async function AnggotaPage() {
+export default async function AnggotaPage({ searchParams }: { searchParams: Promise<{ dihapus?: string }> }) {
+  const { dihapus } = await searchParams;
   const me = await requireMaster();
   const [members, usage] = await Promise.all([
     q<Member>(
@@ -60,6 +61,15 @@ export default async function AnggotaPage() {
           </p>
         </div>
       </header>
+
+      {dihapus && (
+        <p role="status" className="page-enter flex items-center gap-2 rounded-2xl border border-emerald-400/40 bg-emerald-500/10 px-3 py-2.5 text-sm">
+          <CircleCheck className="size-4 shrink-0 text-emerald-500" />
+          <span>
+            Akun <b>{dihapus.slice(0, 80)}</b> dan semua datanya sudah dihapus.
+          </span>
+        </p>
+      )}
 
       {requests.length > 0 && (
         <section className="card border border-amber-400/50">
@@ -205,6 +215,31 @@ export default async function AnggotaPage() {
                     <input name="password" type="text" className="input flex-1 py-2" placeholder="password sementara" minLength={8} required autoComplete="off" aria-label={`Password sementara untuk ${m.display_name}`} />
                   </ActionForm>
                 </details>
+                {m.role !== "master" && (
+                  <details className="group w-full">
+                    <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs text-red-600 underline dark:text-red-400 [&::-webkit-details-marker]:hidden">
+                      <Trash2 className="size-3.5" /> Hapus member
+                    </summary>
+                    <div className="mt-2 space-y-2 rounded-2xl border border-red-300/60 bg-red-500/5 p-3 dark:border-red-500/30">
+                      <p className="text-xs text-red-700 dark:text-red-300">
+                        Akun <b>{m.display_name}</b> dan <b>semua datanya</b> (berat, makanan, olahraga, gym, lingkar, komposisi, buddy) dihapus permanen dan
+                        tidak bisa dikembalikan. Catatan biaya AI tetap disimpan.
+                      </p>
+                      <ActionForm action={deleteMember} submitLabel="Hapus permanen" className="space-y-2 [&>button]:bg-none [&>button]:bg-red-600 [&>button]:py-2.5">
+                        <input type="hidden" name="username" value={m.username} />
+                        <input
+                          name="konfirmasi"
+                          className="input py-2"
+                          placeholder={`ketik ${m.username}`}
+                          autoCapitalize="none"
+                          autoComplete="off"
+                          required
+                          aria-label={`Ketik ${m.username} untuk konfirmasi hapus`}
+                        />
+                      </ActionForm>
+                    </div>
+                  </details>
+                )}
                 </div>
               )}
             </li>

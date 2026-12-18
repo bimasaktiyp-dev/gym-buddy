@@ -2,6 +2,7 @@
 
 import { setPremium } from "./premium";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireMaster, requireUser } from "@/lib/auth";
 import { MAX_BUDDIES, slotsUsed } from "@/lib/buddy";
 import { q } from "@/lib/db";
@@ -134,4 +135,26 @@ export async function setAiLimit(_p: FormState, fd: FormData): Promise<FormState
   const rows = await q(`UPDATE users SET ai_daily_limit = $2 WHERE username = $1 RETURNING username`, [username, limit]);
   if (!rows.length) return { error: "Akun tidak ditemukan." };
   return done(limit == null ? "Tanpa batas." : `Batas diset ${limit} foto/hari.`);
+}
+
+/** Tabel berisi data pribadi anggota; semua ikut dihapus saat akunnya dihapus. ai_usage sengaja disimpan (catatan biaya). */
+const DATA_ANGGOTA = ["daily_log", "body_comp", "cardio", "water_log", "waist_log", "gym_session", "gym_template", "food_log", "food_fav", "premium_request"] as const;
+
+/** Hapus anggota beserta semua datanya (permanen). Konfirmasi: ketik ulang username-nya. */
+export async function deleteMember(_p: FormState, fd: FormData): Promise<FormState> {
+  const master = await requireMaster();
+  const username = String(fd.get("username") || "");
+  const konfirmasi = String(fd.get("konfirmasi") || "").trim().toLowerCase();
+  if (username === master.username) return { error: "Akun master tidak bisa dihapus." };
+  const [u] = await q<{ display_name: string; role: string }>(`SELECT display_name, role FROM users WHERE username = $1`, [username]);
+  if (!u) return { error: "Akun tidak ditemukan." };
+  if (u.role === "master") return { error: "Akun master tidak bisa dihapus." };
+  if (konfirmasi !== username) return { error: `Ketik "${username}" untuk konfirmasi.` };
+
+  for (const t of DATA_ANGGOTA) await q(`DELETE FROM ${t} WHERE username = $1`, [username]);
+  await q(`DELETE FROM buddy_link WHERE from_user = $1 OR to_user = $1`, [username]);
+  await q(`DELETE FROM users WHERE username = $1`, [username]);
+  revalidatePath("/", "layout");
+  // Baris anggota ini hilang dari halaman, jadi pesan suksesnya ditampilkan di atas lewat query.
+  redirect(`/anggota?dihapus=${encodeURIComponent(`${u.display_name} (@${username})`)}`);
 }
