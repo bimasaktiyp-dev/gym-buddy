@@ -133,14 +133,14 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
               </span>
             </div>
             <ProgressBar pct={Math.min(100, (total / Math.max(1, target)) * 100)} color={sisa >= 0 ? "from-mint to-emerald-500" : "from-orange-400 to-red-500"} />
-            {items.length > 0 && (
+            {premium && items.length > 0 && (
               <p className="muted text-xs tabular-nums">
                 Catatan gizi: protein {nf(sum("protein"))} g · lemak {nf(sum("fat"))} g · karbo {nf(sum("carb"))} g
               </p>
             )}
             <p className="muted flex gap-1.5 text-xs leading-relaxed">
               <Info className="mt-0.5 size-3.5 shrink-0" />
-              Total ini otomatis jadi &quot;Kalori masuk&quot; {day === today ? "hari ini" : "tanggal ini"} di dashboard. Gizi lain cuma catatan.
+              Total ini otomatis jadi &quot;Kalori masuk&quot; {day === today ? "hari ini" : "tanggal ini"} di dashboard. {premium ? "Gizi lain cuma catatan." : ""}
             </p>
           </section>
 
@@ -149,7 +149,7 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
             <h2 className="card-title mb-3">
               <Utensils className="size-4 text-brand" /> Tambah makanan / minuman
             </h2>
-            <FoodPicker key={day} day={day} defaultMeal={day === today ? mealNow() : "siang"} frequent={freq.map((f) => f.food_id)} favs={favs} />
+            <FoodPicker key={day} day={day} defaultMeal={day === today ? mealNow() : "siang"} frequent={freq.map((f) => f.food_id)} favs={favs} premium={premium} />
           </section>
         </div>
 
@@ -175,9 +175,9 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
                           <span className="block truncate">{r.name}</span>
                           <span className="muted block text-xs tabular-nums">
                             {qtyText(r)}
-                            {r.protein != null ? ` · P ${nf(r.protein, 1)} g` : ""}
-                            {r.fat != null ? ` · L ${nf(r.fat, 1)} g` : ""}
-                            {r.carb != null ? ` · K ${nf(r.carb, 1)} g` : ""}
+                            {premium && r.protein != null ? ` · P ${nf(r.protein, 1)} g` : ""}
+                            {premium && r.fat != null ? ` · L ${nf(r.fat, 1)} g` : ""}
+                            {premium && r.carb != null ? ` · K ${nf(r.carb, 1)} g` : ""}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2">
@@ -191,7 +191,7 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
               );
             })}
           </section>
-          <Rekap username={user.username} end={day} proteinTarget={user.protein_target} kcalTarget={target} />
+          <Rekap username={user.username} end={day} proteinTarget={user.protein_target} kcalTarget={target} premium={premium} />
           {premium ? (
             <Saran meals={saran} day={day} target={target} />
           ) : (

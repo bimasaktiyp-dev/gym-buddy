@@ -50,12 +50,12 @@ function Row({ f, onPick }: { f: Food; onPick: (f: Food) => void }) {
 export type Fav = { id: number; food_id: number | null; name: string; qty: number; unit: string; kcal: number | null };
 
 /** Cari makanan dari database → atur jumlah (porsi / gram) → tambah. Waktu makan dipilih sekali di atas. */
-export default function FoodPicker({ day, defaultMeal, frequent, favs }: { day: string; defaultMeal: Meal; frequent: number[]; favs: Fav[] }) {
+export default function FoodPicker({ day, defaultMeal, frequent, favs, premium = true }: { day: string; defaultMeal: Meal; frequent: number[]; favs: Fav[]; premium?: boolean }) {
   const [meal, setMeal] = useState<Meal>(defaultMeal);
   return (
     <div className="space-y-4">
       <MealPicker meal={meal} setMeal={setMeal} />
-      <PickerBody day={day} meal={meal} frequent={frequent} favs={favs} />
+      <PickerBody day={day} meal={meal} frequent={frequent} favs={favs} premium={premium} />
     </div>
   );
 }
@@ -70,7 +70,7 @@ const favQty = (f: Fav) => {
   return f.unit === "porsi" ? `${nf(f.qty, 1)} porsi` : `${nf(f.qty)} ${food.ml ? "ml" : "g"}`;
 };
 
-function PickerBody({ day, meal, frequent, favs }: { day: string; meal: Meal; frequent: number[]; favs: Fav[] }) {
+function PickerBody({ day, meal, frequent, favs, premium }: { day: string; meal: Meal; frequent: number[]; favs: Fav[]; premium: boolean }) {
   const [favPending, startFav] = useTransition();
   const [favMsg, setFavMsg] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -172,7 +172,7 @@ function PickerBody({ day, meal, frequent, favs }: { day: string; meal: Meal; fr
             <b className="text-2xl tabular-nums">{n ? nf(n.kcal) : "–"} <span className="text-sm font-medium text-slate-400">kcal</span></b>
           </div>
           <p className="muted mt-1 text-xs tabular-nums">
-            {n ? `${nf(n.grams)} ${satuan} · catatan gizi: protein ${nf(n.protein, 1)} g · lemak ${nf(n.fat, 1)} g · karbo ${nf(n.carb, 1)} g` : "Isi jumlahnya"}
+            {n ? `${nf(n.grams)} ${satuan}${premium ? ` · catatan gizi: protein ${nf(n.protein, 1)} g · lemak ${nf(n.fat, 1)} g · karbo ${nf(n.carb, 1)} g` : ""}` : "Isi jumlahnya"}
           </p>
         </div>
         <button
