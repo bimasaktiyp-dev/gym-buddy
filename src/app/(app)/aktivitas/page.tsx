@@ -1,8 +1,9 @@
 import Link from "next/link";
-import { BarChart3, Clock, Flame, HeartPulse, ListChecks, Plus, Trophy } from "lucide-react";
+import { BarChart3, ChevronRight, Clock, Dumbbell, Flame, HeartPulse, ListChecks, Plus, Trophy } from "lucide-react";
+import ActionForm from "@/components/ActionForm";
 import DeleteButton from "@/components/DeleteButton";
 import EditSheet from "@/components/EditSheet";
-import { CardioFields, DayField } from "@/components/Fields";
+import { CardioFields } from "@/components/Fields";
 import { SportIcon } from "@/components/SportIcon";
 import { deleteCardio, saveCardio } from "@/app/actions/data";
 import { RANGES, getActivities, summarize, weekly, type Activity, type RangeKey } from "@/lib/activity";
@@ -11,7 +12,7 @@ import { JENIS_KARDIO, WARNA_SPORT } from "@/lib/constants";
 import { formatDay } from "@/lib/dates";
 import WeeklyChart from "./WeeklyChart";
 
-export const metadata = { title: "Activity record" };
+export const metadata = { title: "Olahraga" };
 
 const BULAN_PANJANG = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 const nama = (k: string) => JENIS_KARDIO[k] ?? k;
@@ -54,13 +55,30 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
     <div className="space-y-4 md:space-y-6">
       <header className="flex items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Activity record</h1>
-          <p className="muted text-sm">Semua olahraga kamu, dikelompokkan per sport.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Olahraga</h1>
+          <p className="muted text-sm">Catat & lihat semua olahraga, dikelompokkan per sport.</p>
         </div>
-        <Link href="/input#kardio" className="btn-primary press shrink-0 px-3 py-2 text-sm">
-          <Plus className="size-4" /> Catat
-        </Link>
       </header>
+
+      <details id="catat" className="card group" open={all.length === 0}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 font-semibold">
+          <span className="flex size-8 items-center justify-center rounded-full bg-brand text-white">
+            <Plus className="size-4" />
+          </span>
+          Catat olahraga
+          <span className="muted ml-auto text-xs font-normal group-open:hidden">pilih sport & isi datanya</span>
+        </summary>
+        <div className="mt-3">
+          <ActionForm action={saveCardio} submitLabel="Simpan olahraga" resetOnSuccess>
+            <CardioFields />
+          </ActionForm>
+          <Link href="/gym" className="mt-3 flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm dark:bg-white/5">
+            <Dumbbell className="size-4 text-brand" />
+            <span className="flex-1">Gym dengan beban per gerakan? Catat di menu Gym</span>
+            <ChevronRight className="size-4 text-slate-400" />
+          </Link>
+        </div>
+      </details>
 
       {/* Filter: periode + sport (link biasa, tanpa JS → cepat) */}
       <nav className="space-y-2" aria-label="Filter">
@@ -101,10 +119,9 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
       {all.length === 0 ? (
         <section className="card text-center">
           <p className="font-semibold">Belum ada aktivitas di periode ini.</p>
-          <p className="muted mt-1 text-sm">Upload screenshot olahraga dari Huawei Health, atau catat manual.</p>
+          <p className="muted mt-1 text-sm">Catat di atas, atau upload screenshot olahraga dari Huawei Health.</p>
           <div className="mt-3 flex justify-center gap-2">
-            <Link href="/upload" className="btn-primary press px-4 py-2 text-sm">Upload screenshot</Link>
-            <Link href="/input#kardio" className="btn-ghost press px-4 py-2 text-sm">Catat manual</Link>
+            <Link href="/upload" className="btn-ghost press px-4 py-2 text-sm">Upload screenshot</Link>
           </div>
         </section>
       ) : (
@@ -202,17 +219,17 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
                 </div>
                 <ul className="divide-y divide-slate-100 dark:divide-white/5">
                   {items.map((a) => (
-                    <li key={`${a.id ?? "g"}-${a.day}`} className="flex items-start gap-3 px-4 py-3">
+                    <li key={`${a.id ?? (a.gym_id ? `s${a.gym_id}` : "g")}-${a.day}`} className="flex items-start gap-3 px-4 py-3">
                       <SportIcon kind={a.kind} />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
-                          <b className="text-sm">{nama(a.kind)}</b>
+                          <b className="text-sm">{a.title ?? nama(a.kind)}</b>
                           <span className="muted shrink-0 text-xs">
                             {formatDay(a.day, true)}
                             {a.start_time ? ` · ${a.start_time}` : ""}
                           </span>
                         </div>
-                        {a.id == null ? (
+                        {a.id == null && !a.gym_id ? (
                           <p className="muted text-xs">Dicentang &quot;gym&quot; di catatan harian (tanpa detail durasi/kalori).</p>
                         ) : (
                           <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums">
@@ -225,12 +242,16 @@ export default async function AktivitasPage({ searchParams }: { searchParams: Pr
                           </div>
                         )}
                       </div>
+                      {a.gym_id && (
+                        <Link href="/gym" className="inline-flex h-8 shrink-0 items-center rounded-full border border-brand/30 px-2.5 text-xs font-medium text-brand dark:text-[#6aa8ff]">
+                          detail
+                        </Link>
+                      )}
                       {a.id != null && (
                         <span className="flex shrink-0 flex-col items-end gap-1.5">
                           <EditSheet title={`Ubah ${nama(a.kind)}`} action={saveCardio}>
                             <input type="hidden" name="id" value={a.id} />
-                            <DayField defaultValue={a.day} max={today} />
-                            <CardioFields d={{ ...a, duration_min: a.duration_min ?? undefined }} />
+                            <CardioFields d={{ ...a, duration_min: a.duration_min ?? undefined }} day={a.day} />
                           </EditSheet>
                           <DeleteButton what={`${nama(a.kind)} ${formatDay(a.day)}`} onDelete={deleteCardio.bind(null, a.id)} />
                         </span>

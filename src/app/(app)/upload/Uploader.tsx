@@ -156,15 +156,17 @@ export default function Uploader({ today, isFirst, only }: { today: string; isFi
           {!only && st.data.kind === "workout" && st.data.workout && (
             <section className="card">
               <h2 className="card-title mb-2">Olahraga (Huawei)</h2>
-              <ActionForm key={st.n} action={saveCardio} submitLabel="Simpan kardio" onSuccess={() => setSaved(true)}>
-                <DayField defaultValue={validDay(st.data.workout.day, today)} max={today} />
-                <CardioFields d={st.data.workout} />
+              <ActionForm key={st.n} action={saveCardio} submitLabel="Simpan olahraga" onSuccess={() => setSaved(true)}>
+                <CardioFields d={st.data.workout} day={validDay(st.data.workout.day, today)} />
               </ActionForm>
             </section>
           )}
 
           {!only && st.data.kind === "trainer_program" && (
-            <p className="card text-sm">Ini kelihatannya program dari pelatih. Template gym masuk Fase 2, jadi simpan dulu screenshot-nya di HP.</p>
+            <p className="card text-sm">
+              Ini kelihatannya program dari pelatih. Ketik sekali di{" "}
+              <a href="/gym#program" className="font-semibold text-brand underline">menu Gym → Program</a>, lalu tiap latihan tinggal isi bebannya.
+            </p>
           )}
 
           {!only && (st.data.kind === "unknown" ||

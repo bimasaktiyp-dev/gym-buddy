@@ -1,4 +1,6 @@
 import { JENIS_KARDIO } from "@/lib/constants";
+import { SportIcon } from "./SportIcon";
+import { todayJakarta } from "@/lib/dates";
 
 type Val = string | number | null | undefined;
 const v = (x: Val) => (x == null ? undefined : String(x));
@@ -18,7 +20,19 @@ export function Field({ name, label, unit, defaultValue, step = "any", required,
         {label}
         {unit && <span className="text-slate-400"> ({unit})</span>}
       </span>
-      <input name={name} type="number" step={step} inputMode={inputMode} className="input" defaultValue={v(defaultValue)} required={required} />
+      {/* type="text" (bukan number): di iPhone berbahasa Indonesia keyboard desimal mengetik koma, dan input number menolak "122,5". */}
+      <input
+        name={name}
+        type="text"
+        inputMode={inputMode}
+        pattern={inputMode === "numeric" ? "[0-9]*" : "[0-9]*[.,]?[0-9]*"}
+        title={inputMode === "numeric" ? "Angka bulat" : "Angka, boleh pakai koma (mis. 82,5)"}
+        autoComplete="off"
+        className="input"
+        defaultValue={v(defaultValue)?.replace(".", ",")}
+        required={required}
+        data-step={step}
+      />
     </label>
   );
 }
@@ -67,24 +81,33 @@ export type CardioValues = {
   recovery_h?: number | null;
 };
 
-export function CardioFields({ d = {} }: { d?: CardioValues }) {
+/** Isi form olahraga. Tanggal ikut di dalam (pakai `day` untuk nilai awal). */
+export function CardioFields({ d = {}, day }: { d?: CardioValues; day?: string }) {
   return (
     <div className="space-y-3">
+      <fieldset className="min-w-0">
+        <legend className="label">Jenis olahraga</legend>
+        <div className="grid grid-cols-4 gap-2">
+          {Object.entries(JENIS_KARDIO).map(([k, label]) => (
+            <label
+              key={k}
+              className="flex min-h-[72px] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 px-1 py-2 text-center text-[11px] font-semibold leading-tight transition has-[:checked]:border-brand has-[:checked]:bg-brand/10 has-[:checked]:text-brand has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand dark:border-white/10 dark:has-[:checked]:text-[#6aa8ff]"
+            >
+              <input type="radio" name="kind" value={k} defaultChecked={(d.kind ?? "tennis") === k} required className="sr-only" />
+              <SportIcon kind={k} size={30} />
+              {label.replace(" / beban", "")}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="grid grid-cols-2 gap-3">
-        <label className="block min-w-0">
-          <span className="label">Jenis</span>
-          <select name="kind" className="input" defaultValue={d.kind ?? "tennis"} required>
-            {Object.entries(JENIS_KARDIO).map(([k, label]) => (
-              <option key={k} value={k}>{label}</option>
-            ))}
-          </select>
-        </label>
+        <DayField defaultValue={day ?? todayJakarta()} max={todayJakarta()} />
         <label className="block min-w-0">
           <span className="label">Jam mulai</span>
           <input name="start_time" type="time" className="input" defaultValue={d.start_time ?? undefined} />
         </label>
         <Field name="duration_min" label="Durasi" unit="menit" defaultValue={d.duration_min == null ? null : Math.round(d.duration_min)} required inputMode="numeric" />
-        <Field name="active_kcal" label="Active kcal" unit="dari jam" defaultValue={d.active_kcal} inputMode="numeric" />
+        <Field name="active_kcal" label="Kalori aktif" unit="kcal" defaultValue={d.active_kcal} inputMode="numeric" />
       </div>
       <details className="rounded-xl bg-slate-50 p-3 dark:bg-navy-950">
         <summary className="cursor-pointer text-sm font-medium">Data tambahan dari jam (opsional)</summary>

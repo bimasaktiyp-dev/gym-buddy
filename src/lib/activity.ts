@@ -14,6 +14,9 @@ export type Activity = {
   training_load: number | null;
   aerobic_te: number | null;
   recovery_h: number | null;
+  /** Sesi dari menu Gym (detail beban ada di sana). */
+  gym_id?: number;
+  title?: string;
 };
 
 export const RANGES = { "30": "30 hari", "90": "3 bulan", "365": "1 tahun", all: "Semua" } as const;
@@ -32,7 +35,7 @@ export type SportSummary = {
 export async function getActivities(username: string, range: RangeKey) {
   const today = todayJakarta();
   const since = range === "all" ? "0000-00-00" : addDays(today, -Number(range) + 1);
-  const [cardio, gymDays] = await Promise.all([
+  const [cardio, gymDays, sessions] = await Promise.all([
     q<Activity>(
       `SELECT id, day, start_time, kind, duration_min, active_kcal, avg_hr, training_load, aerobic_te, recovery_h
          FROM cardio WHERE username = $1 AND day >= $2
@@ -40,12 +43,21 @@ export async function getActivities(username: string, range: RangeKey) {
       [username, since],
     ),
     q<{ day: string }>(`SELECT day FROM daily_log WHERE username = $1 AND gym = true AND day >= $2`, [username, since]),
+    q<{ id: number; day: string; title: string; duration_min: number | null; active_kcal: number | null }>(
+      `SELECT id, day, title, duration_min, active_kcal FROM gym_session WHERE username = $1 AND day >= $2`,
+      [username, since],
+    ),
   ]);
   const gymLogged = new Set(cardio.filter((c) => c.kind === "gym").map((c) => c.day));
+  // Sesi dari menu Gym (kecuali hari yang sudah ada catatan gym dari jam/screenshot, supaya tidak dobel)
+  const fromGym: Activity[] = sessions
+    .filter((s) => !gymLogged.has(s.day))
+    .map((s) => ({ id: null, gym_id: s.id, title: s.title, day: s.day, start_time: null, kind: "gym", duration_min: s.duration_min, active_kcal: s.active_kcal, avg_hr: null, training_load: null, aerobic_te: null, recovery_h: null }));
+  for (const s of sessions) gymLogged.add(s.day);
   const extra: Activity[] = gymDays
     .filter((g) => !gymLogged.has(g.day))
     .map((g) => ({ id: null, day: g.day, start_time: null, kind: "gym", duration_min: null, active_kcal: null, avg_hr: null, training_load: null, aerobic_te: null, recovery_h: null }));
-  const all = [...cardio, ...extra].sort((a, b) => (b.day + (b.start_time ?? "")).localeCompare(a.day + (a.start_time ?? "")));
+  const all = [...cardio, ...fromGym, ...extra].sort((a, b) => (b.day + (b.start_time ?? "")).localeCompare(a.day + (a.start_time ?? "")));
   return { today, since, all };
 }
 

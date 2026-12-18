@@ -2,17 +2,23 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, ChevronRight, Footprints, PersonStanding, Scale, Utensils } from "lucide-react";
+import { Activity, ChevronRight, Dumbbell, PersonStanding, Ruler, Scale, Utensils } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
-import { CardioFields, DayField, Field } from "@/components/Fields";
-import { saveActivity, saveCardio, saveNutrition, saveWeight } from "@/app/actions/data";
+import { DayField, Field } from "@/components/Fields";
+import { saveNutrition, saveWeight } from "@/app/actions/data";
 
 const TABS = [
   { key: "berat", label: "Berat", icon: Scale },
-  { key: "makan", label: "Makan", icon: Utensils },
-  { key: "harian", label: "Harian", icon: Footprints },
-  { key: "kardio", label: "Kardio", icon: Activity },
+  { key: "makan", label: "Kalori makan", icon: Utensils },
 ] as const;
+
+const LINKS = [
+  { href: "/makan", icon: Utensils, label: "Makanan", sub: "cari makanan, kalori dihitung otomatis" },
+  { href: "/aktivitas#catat", icon: Activity, label: "Olahraga", sub: "tennis, renang, treadmill, dll." },
+  { href: "/gym", icon: Dumbbell, label: "Gym", sub: "program pelatih & beban per gerakan" },
+  { href: "/lingkar", icon: Ruler, label: "Lingkar perut", sub: "ukur seminggu sekali" },
+  { href: "/komposisi", icon: PersonStanding, label: "Komposisi tubuh", sub: "data timbangan OKOK" },
+];
 type Key = (typeof TABS)[number]["key"];
 
 export default function InputTabs({ today }: { today: string }) {
@@ -65,7 +71,10 @@ export default function InputTabs({ today }: { today: string }) {
 
         {tab === "makan" && (
           <ActionForm key="makan" action={saveNutrition} submitLabel="Simpan makan">
-            <p className="muted text-sm">Boleh diisi telat. Hari yang kosong tidak dihitung gagal.</p>
+            <p className="muted text-sm">
+              Cuma tahu totalnya? Isi di sini. Mau dihitung per makanan, pakai{" "}
+              <Link href="/makan" className="font-semibold text-brand underline">menu Makanan</Link> (angka di sini akan diganti totalnya).
+            </p>
             <DayField defaultValue={today} max={today} />
             <div className="grid grid-cols-2 gap-3">
               <Field name="kcal" label="Kalori masuk" unit="kcal" inputMode="numeric" />
@@ -74,35 +83,23 @@ export default function InputTabs({ today }: { today: string }) {
           </ActionForm>
         )}
 
-        {tab === "harian" && (
-          <ActionForm key="harian" action={saveActivity} submitLabel="Simpan data harian">
-            <p className="muted text-sm">Data dari jam/HP hari itu, walau tidak olahraga. Isi yang ada saja, sekecil apa pun angkanya. Kalori pakai angka &quot;Move&quot; di Huawei (kalori aktif), bukan totalnya.</p>
-            <DayField defaultValue={today} max={today} />
-            <div className="grid grid-cols-2 gap-3">
-              <Field name="burned_kcal" label="Kalori aktif (Move)" unit="kcal" inputMode="numeric" />
-              <Field name="steps" label="Langkah" inputMode="numeric" step="1" />
-              <Field name="sleep_h" label="Tidur" unit="jam" />
-              <Field name="resting_hr" label="Detak istirahat" unit="bpm" inputMode="numeric" step="1" />
-            </div>
-            <label className="block min-w-0">
-              <span className="label">Catatan (opsional)</span>
-              <textarea name="note" rows={2} maxLength={500} className="input" placeholder="mis. kaki pegal, makan di luar, kurang tidur" />
-            </label>
-          </ActionForm>
-        )}
 
-        {tab === "kardio" && (
-          <ActionForm key="kardio" action={saveCardio} submitLabel="Simpan kardio" resetOnSuccess>
-            <DayField defaultValue={today} max={today} />
-            <CardioFields />
-          </ActionForm>
-        )}
 
-        <Link href="/komposisi" className="mt-4 flex items-center gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm dark:bg-white/5">
-          <PersonStanding className="size-4 text-brand" />
-          <span className="flex-1">Komposisi tubuh (OKOK) ada di menu sendiri</span>
-          <ChevronRight className="size-4 text-slate-400" />
-        </Link>
+        <p className="label mt-5">Catatan lain ada di menu sendiri</p>
+        <ul className="space-y-1.5">
+          {LINKS.map((l) => (
+            <li key={l.href}>
+              <Link href={l.href} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm dark:bg-white/5">
+                <l.icon className="size-4 shrink-0 text-brand" />
+                <span className="min-w-0 flex-1">
+                  <b className="block">{l.label}</b>
+                  <span className="muted block truncate text-xs">{l.sub}</span>
+                </span>
+                <ChevronRight className="size-4 shrink-0 text-slate-400" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

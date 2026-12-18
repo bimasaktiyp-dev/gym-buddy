@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Calculator, Camera, Droplets, Flame, Plus, Scale, Zap } from "lucide-react";
+import { Activity, Camera, Droplets, Flame, Plus, Scale, Utensils, Zap } from "lucide-react";
 import { addWater, saveActivity } from "@/app/actions/data";
 
 type Water = { ml: number; target: number; glass: number; lastAt: string | null };
@@ -85,9 +85,10 @@ export default function QuickActions({ today, burned, water }: { today: string; 
   }, [state]);
 
   const shortcuts = [
-    { href: "/upload", icon: Camera, label: "Screenshot Today", tint: "bg-brand/10 text-brand" },
+    { href: "/upload", icon: Camera, label: "Screenshot", tint: "bg-brand/10 text-brand" },
     { href: "/input#berat", icon: Scale, label: "Timbang", tint: "bg-violet-500/10 text-violet-600 dark:text-violet-400" },
-    { href: "/kalkulator", icon: Calculator, label: "Kalkulator", tint: "bg-amber-500/10 text-amber-600 dark:text-amber-400" },
+    { href: "/makan", icon: Utensils, label: "Makan", tint: "bg-orange-500/10 text-orange-600 dark:text-orange-400" },
+    { href: "/aktivitas#catat", icon: Activity, label: "Olahraga", tint: "bg-mint/15 text-mint-dark dark:text-mint" },
   ];
 
   return (
@@ -95,7 +96,7 @@ export default function QuickActions({ today, burned, water }: { today: string; 
       <h2 className="card-title mb-3">
         <Zap className="size-4 text-amber-500" /> Aksi cepat
       </h2>
-      <form ref={ref} action={action} className="flex items-end gap-2">
+      <form ref={ref} action={action} id="move" className="flex scroll-mt-20 items-end gap-2">
         <input type="hidden" name="day" value={today} />
         <label className="min-w-0 flex-1">
           <span className="label flex items-center gap-1">
@@ -126,7 +127,7 @@ export default function QuickActions({ today, burned, water }: { today: string; 
 
       <WaterQuick w={water} />
 
-      <div className="mt-3 grid grid-cols-3 gap-2">
+      <div className="mt-3 grid grid-cols-4 gap-2">
         {shortcuts.map((s) => (
           <Link key={s.href} href={s.href} className="press flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 p-2.5 text-center text-[11px] font-semibold transition hover:bg-slate-50 dark:border-white/5 dark:hover:bg-white/5">
             <span className={`flex size-9 items-center justify-center rounded-xl ${s.tint}`}>

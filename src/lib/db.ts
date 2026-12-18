@@ -147,6 +147,55 @@ const SCHEMA = [
     output_tokens int NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS ai_usage_user_at ON ai_usage (username, at)`,
+  // Lingkar perut (cm), diukur mingguan
+  `CREATE TABLE IF NOT EXISTS waist_log (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    day text NOT NULL,
+    cm double precision NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS waist_user_day ON waist_log (username, day)`,
+  // Gym: program dari pelatih (template) dan sesi latihan. exercises = JSON teks.
+  `CREATE TABLE IF NOT EXISTS gym_template (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    name text NOT NULL,
+    exercises text NOT NULL DEFAULT '[]',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE TABLE IF NOT EXISTS gym_session (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    day text NOT NULL,
+    title text NOT NULL,
+    duration_min int,
+    rpe int,
+    active_kcal int,
+    template_id int,
+    note text,
+    exercises text NOT NULL DEFAULT '[]',
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS gym_session_user_day ON gym_session (username, day)`,
+  // Catatan makanan: satu baris per makanan. Total kalori per hari disalin ke daily_log.kcal.
+  `CREATE TABLE IF NOT EXISTS food_log (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    day text NOT NULL,
+    meal text NOT NULL,
+    food_id int,
+    name text NOT NULL,
+    qty double precision NOT NULL,
+    unit text NOT NULL,
+    grams double precision,
+    kcal double precision NOT NULL,
+    protein double precision,
+    fat double precision,
+    carb double precision,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
+  `CREATE INDEX IF NOT EXISTS food_user_day ON food_log (username, day)`,
 ];
 
 const AKUN_AWAL = [

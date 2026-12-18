@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Camera } from "lucide-react";
-import DeleteButton from "@/components/DeleteButton";
 import EditSheet from "@/components/EditSheet";
-import { CardioFields, DailyFields, DayField } from "@/components/Fields";
+import { DailyFields } from "@/components/Fields";
 import { fmt } from "@/components/Stats";
-import { deleteCardio, saveCardio, updateDailyLog } from "@/app/actions/data";
+import { updateDailyLog } from "@/app/actions/data";
 import { requireUser } from "@/lib/auth";
-import { getCardio, getDailyLogs, JENIS_KARDIO } from "@/lib/data";
+import { getDailyLogs } from "@/lib/data";
 import { addDays, formatDay, todayJakarta } from "@/lib/dates";
 import InputTabs from "./InputTabs";
 
@@ -15,7 +14,7 @@ export const metadata = { title: "Catat" };
 export default async function InputPage() {
   const user = await requireUser();
   const today = todayJakarta();
-  const [logs, cardio] = await Promise.all([getDailyLogs(user.username), getCardio(user.username, addDays(today, -14))]);
+  const logs = await getDailyLogs(user.username);
   const recentLogs = logs.filter((l) => l.day >= addDays(today, -13)).reverse();
 
   return (
@@ -23,7 +22,7 @@ export default async function InputPage() {
       <header className="flex items-end justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Catat data</h1>
-          <p className="muted text-sm">Ketik manual, atau pakai screenshot biar lebih cepat.</p>
+          <p className="muted text-sm">Berat harian & total kalori. Ketik manual, atau pakai screenshot.</p>
         </div>
         <Link href="/upload" className="btn-ghost px-3 py-2">
           <Camera className="size-4" /> Screenshot
@@ -67,33 +66,6 @@ export default async function InputPage() {
             </ul>
           </section>
 
-          {cardio.length > 0 && (
-            <section className="card">
-              <h2 className="card-title mb-2">Kardio 14 hari terakhir</h2>
-              <ul className="divide-y divide-slate-100 text-sm dark:divide-white/5">
-                {cardio.map((c) => (
-                  <li key={c.id} className="flex items-center justify-between gap-2 py-2.5">
-                    <span>
-                      <span className="font-semibold">{JENIS_KARDIO[c.kind] ?? c.kind}</span>
-                      <span className="muted block text-xs">
-                        {formatDay(c.day)}
-                        {c.start_time ? ` ${c.start_time}` : ""} · {Math.round(c.duration_min)} mnt
-                        {c.active_kcal != null ? ` · ${c.active_kcal.toLocaleString("id-ID")} kcal` : ""}
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 items-center gap-3">
-                      <EditSheet title={`Ubah ${JENIS_KARDIO[c.kind] ?? c.kind}`} action={saveCardio}>
-                        <input type="hidden" name="id" value={c.id} />
-                        <DayField defaultValue={c.day} max={today} />
-                        <CardioFields d={c} />
-                      </EditSheet>
-                      <DeleteButton what="catatan kardio ini" onDelete={deleteCardio.bind(null, c.id)} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
 
         </div>
       </div>

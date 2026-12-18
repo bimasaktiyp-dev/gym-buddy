@@ -30,7 +30,7 @@ function NumInput({ label, unit, value, onChange, step = "0.1" }: { label: strin
     <label className="block">
       <span className="label">{label}</span>
       <span className="relative block">
-        <input className="input pr-12 tabular-nums" type="number" inputMode="decimal" step={step} value={value} onChange={(e) => onChange(e.target.value)} />
+        <input className="input pr-12 tabular-nums" type="text" inputMode="decimal" data-step={step} value={value} onChange={(e) => onChange(e.target.value.replace(/[^0-9.,]/g, ""))} />
         {unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-xs text-slate-400">{unit}</span>}
       </span>
     </label>
@@ -201,9 +201,9 @@ export default function Calculator(p: Props) {
     return () => window.removeEventListener("hashchange", pick);
   }, []);
 
-  const kg = Number(w);
-  const cm = Number(h);
-  const yrs = Number(age);
+  const kg = Number(w.replace(",", "."));
+  const cm = Number(h.replace(",", "."));
+  const yrs = Number(age.replace(",", "."));
   const okBody = kg >= 20 && kg <= 350 && cm >= 100 && cm <= 230;
   const okAge = yrs >= 10 && yrs <= 100;
 

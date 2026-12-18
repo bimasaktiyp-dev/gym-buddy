@@ -1,25 +1,29 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Calculator, PersonStanding, Camera, GlassWater, HeartHandshake, LayoutDashboard, LogOut, NotebookPen, UserRound } from "lucide-react";
+import { Activity, Calculator, PersonStanding, Camera, Dumbbell, GlassWater, HeartHandshake, LayoutDashboard, LayoutGrid, LogOut, NotebookPen, Ruler, UserRound, Utensils, X } from "lucide-react";
 import { Logo } from "./Brand";
 import { logout } from "@/app/actions/auth";
 import { ThemeButton } from "./Theme";
 
 const MENU = [
   { href: "/", label: "Dashboard", short: "Beranda", icon: LayoutDashboard },
-  { href: "/input", label: "Catat data", short: "Catat", icon: NotebookPen },
-  { href: "/komposisi", label: "Komposisi tubuh", short: "Komposisi", icon: PersonStanding },
+  { href: "/input", label: "Catat berat & kalori", short: "Catat", icon: NotebookPen },
+  { href: "/makan", label: "Makanan", short: "Makan", icon: Utensils },
+  { href: "/aktivitas", label: "Olahraga", short: "Olahraga", icon: Activity },
+  { href: "/gym", label: "Gym", short: "Gym", icon: Dumbbell },
   { href: "/upload", label: "Upload screenshot", short: "Upload", icon: Camera },
-  { href: "/aktivitas", label: "Activity record", short: "Aktivitas", icon: Activity },
-  { href: "/berdua", label: "Gym buddy", short: "Buddy", icon: HeartHandshake },
+  { href: "/komposisi", label: "Komposisi tubuh", short: "Komposisi", icon: PersonStanding },
+  { href: "/lingkar", label: "Lingkar perut", short: "Lingkar", icon: Ruler },
   { href: "/minum", label: "Minum air", short: "Minum", icon: GlassWater },
+  { href: "/berdua", label: "Gym buddy", short: "Buddy", icon: HeartHandshake },
   { href: "/kalkulator", label: "Kalkulator", short: "Hitung", icon: Calculator },
   { href: "/profil", label: "Profil & target", short: "Profil", icon: UserRound },
 ];
-// Bar bawah HP cukup 5 tombol; Minum, Kalkulator & Profil ada di header atas.
-const MOBILE = MENU.filter((m) => m.href !== "/kalkulator" && m.href !== "/profil" && m.href !== "/minum" && m.href !== "/komposisi");
+// Bar bawah HP: 4 menu paling sering + tombol "Menu" yang membuka semua menu.
+const MOBILE = ["/", "/makan", "/upload", "/aktivitas"].map((h) => MENU.find((m) => m.href === h)!);
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
@@ -96,8 +100,64 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
               </li>
             );
           })}
+          <li>
+            <MoreMenu path={path} invites={invites} />
+          </li>
         </ul>
       </nav>
+    </>
+  );
+}
+
+/** Tombol "Menu" di bar bawah HP: lembar berisi semua menu. Tertutup otomatis saat pindah halaman. */
+function MoreMenu({ path, invites }: { path: string; invites: number }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => ref.current?.close(), [path]);
+  const active = !MOBILE.some((m) => isActive(path, m.href));
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => ref.current?.showModal()}
+        className={`flex w-full flex-col items-center gap-1 pb-2 pt-2.5 text-[11px] font-semibold transition ${active ? "text-brand dark:text-[#6aa8ff]" : "text-slate-400 dark:text-slate-500"}`}
+      >
+        <span className="relative">
+          <LayoutGrid className="size-[22px]" strokeWidth={active ? 2.4 : 2} />
+          {invites > 0 && <span className="absolute -right-1.5 -top-1 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white ring-2 ring-white dark:ring-navy-900">{invites}</span>}
+        </span>
+        Menu
+      </button>
+      <dialog
+        ref={ref}
+        onClick={(e) => e.target === ref.current && ref.current?.close()}
+        className="edit-sheet m-0 mt-auto w-full max-w-none rounded-t-3xl bg-white p-0 text-slate-900 backdrop:bg-black/50 dark:bg-navy-900 dark:text-slate-100"
+        aria-label="Semua menu"
+      >
+        <div className="flex items-center justify-between px-4 pb-1 pt-3">
+          <h2 className="font-semibold">Semua menu</h2>
+          <button type="button" aria-label="Tutup" onClick={() => ref.current?.close()} className="rounded-full p-1.5 hover:bg-slate-100 dark:hover:bg-white/5">
+            <X className="size-5" />
+          </button>
+        </div>
+        <ul className="grid grid-cols-4 gap-2 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          {MENU.map((m) => {
+            const on = isActive(path, m.href);
+            return (
+              <li key={m.href}>
+                <Link
+                  href={m.href}
+                  onClick={() => ref.current?.close()}
+                  className={`relative flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-center text-[11px] font-semibold leading-tight ${on ? "bg-brand/10 text-brand dark:text-[#6aa8ff]" : "bg-slate-50 dark:bg-white/5"}`}
+                >
+                  <m.icon className="size-[22px]" strokeWidth={2.1} />
+                  {m.short === "Hitung" ? "Kalkulator" : m.short}
+                  {m.href === "/berdua" && invites > 0 && <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">{invites}</span>}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </dialog>
     </>
   );
 }

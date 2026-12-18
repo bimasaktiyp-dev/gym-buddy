@@ -118,7 +118,7 @@ export default function DeficitCard({
         {today.level === "kosong" && (
           <>
             {" "}
-            <Link href="/input#makan" className="font-semibold text-brand underline">Isi sekarang</Link>
+            <Link href="/makan" className="font-semibold text-brand underline">Isi sekarang</Link>
           </>
         )}
       </p>

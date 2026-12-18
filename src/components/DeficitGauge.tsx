@@ -39,7 +39,7 @@ export default function DeficitGauge({ resting, active, burnTarget, intake, inta
     <section className="card">
       <div className="mb-1 flex items-center justify-between">
         <h2 className="font-display text-lg font-bold">Defisit kalori</h2>
-        <Link href="/input#makan" className="muted inline-flex items-center gap-0.5 text-sm">
+        <Link href="/makan" className="muted inline-flex items-center gap-0.5 text-sm">
           Catat makan <ChevronRight className="size-4" />
         </Link>
       </div>

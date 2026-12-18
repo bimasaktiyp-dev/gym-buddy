@@ -201,7 +201,7 @@ export default async function Dashboard() {
         <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
           <TodayTile href="/input#berat" icon={Scale} label="Timbang pagi" value={t?.weight_kg != null ? `${fmt(t.weight_kg)} kg` : "Belum"} done={t?.weight_kg != null} accent="bg-brand/10 text-brand" />
           <TodayTile
-            href="/input#makan"
+            href="/makan"
             icon={Utensils}
             label="Kalori masuk"
             value={t?.kcal != null ? `${t.kcal.toLocaleString("id-ID")} / ${user.kcal_target.toLocaleString("id-ID")}` : "Belum"}
@@ -209,14 +209,14 @@ export default async function Dashboard() {
             accent="bg-orange-500/10 text-orange-600 dark:text-orange-400"
           />
           <TodayTile
-            href="/input#harian"
+            href="#move"
             icon={Footprints}
             label="Aktivitas harian"
             value={t?.burned_kcal != null ? `${t.burned_kcal.toLocaleString("id-ID")} kcal` : t?.steps != null ? `${t.steps.toLocaleString("id-ID")} langkah` : "Belum"}
             done={t?.burned_kcal != null || t?.steps != null}
             accent="bg-mint/15 text-mint-dark dark:text-mint"
           />
-          <TodayTile href="/input#kardio" icon={Activity} label="Latihan" value={latihan} done={latihanDone} accent="bg-violet-500/10 text-violet-600 dark:text-violet-400" />
+          <TodayTile href="/aktivitas#catat" icon={Activity} label="Latihan" value={latihan} done={latihanDone} accent="bg-violet-500/10 text-violet-600 dark:text-violet-400" />
         </div>
       </Reveal>
 
@@ -309,7 +309,7 @@ export default async function Dashboard() {
         {/* Kardio */}
         <Reveal as="section" delay={0} className="card md:col-span-2">
           <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="card-title">Kardio 30 hari</h2>
+            <h2 className="card-title">Olahraga 30 hari</h2>
             <span className="muted text-xs">
               {o.week.cardioCount} sesi minggu ini · gym {o.week.gymCount}x
             </span>
