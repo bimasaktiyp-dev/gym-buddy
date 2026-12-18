@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Calculator, PersonStanding, Camera, Dumbbell, GlassWater, HeartHandshake, LayoutDashboard, LayoutGrid, LogOut, NotebookPen, Ruler, UserRound, Utensils, X } from "lucide-react";
+import { Activity, Calculator, PersonStanding, Camera, Dumbbell, GlassWater, HeartHandshake, LayoutDashboard, LayoutGrid, Lock, LogOut, UsersRound, NotebookPen, Ruler, UserRound, Utensils, X } from "lucide-react";
 import { Logo } from "./Brand";
 import { logout } from "@/app/actions/auth";
 import { ThemeButton } from "./Theme";
@@ -23,13 +23,21 @@ const MENU = [
   { href: "/profil", label: "Profil & target", short: "Profil", icon: UserRound },
 ];
 // Bar bawah HP: 4 menu paling sering + tombol "Menu" yang membuka semua menu.
+const ANGGOTA = { href: "/anggota", label: "Anggota & premium", short: "Anggota", icon: UsersRound };
+/** Menu khusus akun Premium (akun Free melihatnya dengan gembok). */
+const PREMIUM_MENU = ["/upload", "/komposisi"];
+
+type NavProps = { name: string; invites?: number; premium?: boolean; master?: boolean; requests?: number };
+
 const MOBILE = ["/", "/makan", "/upload", "/aktivitas"].map((h) => MENU.find((m) => m.href === h)!);
 
 const isActive = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 
 /** Menu: sidebar di layar lebar, bar bawah di HP (Upload jadi tombol bulat di tengah). */
-export default function Navigation({ name, invites = 0 }: { name: string; invites?: number }) {
+export default function Navigation({ name, invites = 0, premium = true, master = false, requests = 0 }: NavProps) {
   const path = usePathname();
+  const menu = master ? [...MENU, ANGGOTA] : MENU;
+  const locked = (href: string) => !premium && PREMIUM_MENU.includes(href);
   return (
     <>
       {/* Sidebar (tablet/laptop) */}
@@ -38,7 +46,7 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
           <Logo size={34} tagline />
         </div>
         <nav className="mt-8 flex-1 space-y-1">
-          {MENU.map((m) => {
+          {menu.map((m) => {
             const active = isActive(path, m.href);
             return (
               <Link
@@ -50,6 +58,8 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
               >
                 <m.icon className="size-[18px]" strokeWidth={2.2} />
                 <span className="flex-1">{m.label}</span>
+                {locked(m.href) && <Lock className="size-3.5 text-amber-500" aria-label="Premium" />}
+                {m.href === "/anggota" && requests > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{requests}</span>}
                 {m.href === "/berdua" && invites > 0 && <span className="rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{invites}</span>}
               </Link>
             );
@@ -78,9 +88,14 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
                   <Link
                     href={m.href}
                     aria-label={m.label}
-                    className={`-mt-6 mb-1 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-white shadow-lg shadow-brand/40 ring-4 ring-[#f2f5fa] transition active:scale-95 dark:ring-navy-950 ${active ? "brightness-110" : ""}`}
+                    className={`relative -mt-6 mb-1 flex size-14 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-white shadow-lg shadow-brand/40 ring-4 ring-[#f2f5fa] transition active:scale-95 dark:ring-navy-950 ${active ? "brightness-110" : ""}`}
                   >
                     <Camera className="size-6" strokeWidth={2.2} />
+                    {locked(m.href) && (
+                      <span className="absolute -right-0.5 -top-0.5 flex size-5 items-center justify-center rounded-full bg-amber-500 ring-2 ring-white dark:ring-navy-900">
+                        <Lock className="size-3 text-white" />
+                      </span>
+                    )}
                   </Link>
                 </li>
               );
@@ -101,7 +116,7 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
             );
           })}
           <li>
-            <MoreMenu path={path} invites={invites} />
+            <MoreMenu path={path} invites={invites + requests} menu={menu} locked={locked} requests={requests} />
           </li>
         </ul>
       </nav>
@@ -110,7 +125,7 @@ export default function Navigation({ name, invites = 0 }: { name: string; invite
 }
 
 /** Tombol "Menu" di bar bawah HP: lembar berisi semua menu. Tertutup otomatis saat pindah halaman. */
-function MoreMenu({ path, invites }: { path: string; invites: number }) {
+function MoreMenu({ path, invites, menu, locked, requests }: { path: string; invites: number; menu: typeof MENU; locked: (h: string) => boolean; requests: number }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => ref.current?.close(), [path]);
   const active = !MOBILE.some((m) => isActive(path, m.href));
@@ -140,7 +155,7 @@ function MoreMenu({ path, invites }: { path: string; invites: number }) {
           </button>
         </div>
         <ul className="grid grid-cols-4 gap-2 p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-          {MENU.map((m) => {
+          {menu.map((m) => {
             const on = isActive(path, m.href);
             return (
               <li key={m.href}>
@@ -151,7 +166,9 @@ function MoreMenu({ path, invites }: { path: string; invites: number }) {
                 >
                   <m.icon className="size-[22px]" strokeWidth={2.1} />
                   {m.short === "Hitung" ? "Kalkulator" : m.short}
-                  {m.href === "/berdua" && invites > 0 && <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">{invites}</span>}
+                  {m.href === "/berdua" && invites - requests > 0 && <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">{invites - requests}</span>}
+                  {m.href === "/anggota" && requests > 0 && <span className="absolute right-2 top-2 flex size-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">{requests}</span>}
+                  {locked(m.href) && <Lock className="absolute right-2 top-2 size-3.5 text-amber-500" aria-label="Premium" />}
                 </Link>
               </li>
             );

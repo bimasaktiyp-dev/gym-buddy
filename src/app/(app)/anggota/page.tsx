@@ -1,4 +1,4 @@
-import { Bot, Camera, Crown, KeyRound, UserPlus, Users } from "lucide-react";
+import { BellRing, Bot, Camera, Crown, Hourglass, KeyRound, UserPlus, Users } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
 import { addMember, resetMemberPassword, setAiLimit } from "@/app/actions/buddy";
 import { requireMaster } from "@/lib/auth";
@@ -7,10 +7,13 @@ import { q } from "@/lib/db";
 import { PRIMARY_MODEL } from "@/lib/extract";
 import { EST_TOKENS, USD_IDR_DEFAULT, costUsd, priceOf } from "@/lib/pricing";
 import BudgetSim from "./BudgetSim";
+import PremiumButtons from "./PremiumButtons";
+import { addDays, formatDay, todayJakarta } from "@/lib/dates";
+import { premiumStatus } from "@/lib/premium";
 
 export const metadata = { title: "Anggota" };
 
-type Member = { username: string; display_name: string; role: string; must_change_password: boolean; buddies: number; ai_daily_limit: number | null; ai_today: number; okok: boolean };
+type Member = { username: string; display_name: string; role: string; must_change_password: boolean; buddies: number; ai_daily_limit: number | null; ai_today: number; okok: boolean; premium_until: string | null; req_at: string | null };
 
 export default async function AnggotaPage() {
   const me = await requireMaster();
@@ -18,7 +21,8 @@ export default async function AnggotaPage() {
     q<Member>(
       `SELECT u.username, u.display_name, u.role, u.must_change_password,
               (SELECT count(*)::int FROM buddy_link b WHERE b.status = 'accepted' AND (b.from_user = u.username OR b.to_user = u.username)) AS buddies,
-              u.ai_daily_limit,
+              u.ai_daily_limit, u.premium_until,
+              (SELECT min(r.created_at)::text FROM premium_request r WHERE r.username = u.username AND r.status = 'pending') AS req_at,
               EXISTS (SELECT 1 FROM body_comp c WHERE c.username = u.username) AS okok,
               (SELECT count(*)::int FROM ai_usage a WHERE a.username = u.username
                  AND a.at >= (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta') AT TIME ZONE 'Asia/Jakarta')) AS ai_today
@@ -33,6 +37,15 @@ export default async function AnggotaPage() {
   const avgOut = totalPhotos ? Math.round(usage.reduce((a, u) => a + u.output, 0) / totalPhotos) : EST_TOKENS.output;
   const months = [...new Set(usage.map((u) => u.month))];
   const currentModel = PRIMARY_MODEL;
+  const today = todayJakarta();
+  const withStatus = members.map((m) => ({ ...m, st: premiumStatus(m, today) }));
+  const requests = withStatus.filter((m) => m.req_at && !m.st.premium);
+  const expiring = withStatus.filter((m) => (m.st.daysLeft != null && m.st.daysLeft <= 7) || (m.st.expired && m.premium_until! >= addDays(today, -30)));
+  const nPremium = withStatus.filter((m) => m.st.premium).length;
+  const untilText = (d: string) => {
+    const [y] = d.split("-");
+    return `${formatDay(d)} ${y}`;
+  };
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 md:space-y-6">
@@ -42,9 +55,52 @@ export default async function AnggotaPage() {
         </span>
         <div className="relative">
           <h1 className="text-2xl font-bold">Kelola anggota</h1>
-          <p className="text-sm text-white/65">Khusus master · {members.length} akun</p>
+          <p className="text-sm text-white/65">
+            Khusus master · {members.length} akun · {nPremium} Premium
+          </p>
         </div>
       </header>
+
+      {requests.length > 0 && (
+        <section className="card border border-amber-400/50">
+          <h2 className="card-title mb-2">
+            <BellRing className="size-4 text-amber-500" /> Permintaan Premium
+            <span className="ml-1 rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white">{requests.length}</span>
+          </h2>
+          <ul className="divide-y divide-slate-100 dark:divide-white/5">
+            {requests.map((m) => (
+              <li key={m.username} className="space-y-2 py-3">
+                <p className="text-sm">
+                  <b>{m.display_name}</b> <span className="muted">@{m.username}</span>
+                  <span className="muted block text-xs">minta {formatDay(m.req_at!.slice(0, 10))}{m.st.expired ? " · Premium sebelumnya sudah habis" : ""}</span>
+                </p>
+                <PremiumButtons username={m.username} name={m.display_name} mode="request" />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {expiring.length > 0 && (
+        <section className="card">
+          <h2 className="card-title mb-2">
+            <Hourglass className="size-4 text-amber-500" /> Akan habis / baru habis
+          </h2>
+          <ul className="divide-y divide-slate-100 dark:divide-white/5">
+            {expiring.map((m) => (
+              <li key={m.username} className="space-y-2 py-3">
+                <p className="text-sm">
+                  <b>{m.display_name}</b>{" "}
+                  <span className={m.st.expired ? "text-red-600 dark:text-red-400" : "text-amber-700 dark:text-amber-300"}>
+                    {m.st.expired ? `habis ${untilText(m.premium_until!)}` : m.st.daysLeft === 0 ? "habis hari ini" : `habis ${untilText(m.premium_until!)} (${m.st.daysLeft} hari lagi)`}
+                  </span>
+                </p>
+                <PremiumButtons username={m.username} name={m.display_name} mode="manage" isPremium={m.st.premium} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="card">
         <h2 className="card-title mb-3">
@@ -72,6 +128,17 @@ export default async function AnggotaPage() {
                 <option value="P">Perempuan</option>
               </select>
             </label>
+            <label className="col-span-2 block">
+              <span className="label">Jenis akun</span>
+              <select name="premium" className="input" defaultValue="free">
+                <option value="free">Free (berat, kalori, olahraga, gym, lingkar, rekap gizi)</option>
+                <option value="1">Premium 1 bulan</option>
+                <option value="3">Premium 3 bulan</option>
+                <option value="6">Premium 6 bulan</option>
+                <option value="12">Premium 12 bulan</option>
+                <option value="forever">Premium tanpa batas</option>
+              </select>
+            </label>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="invite" defaultChecked className="size-4 accent-[#2f80ed]" />
@@ -86,7 +153,7 @@ export default async function AnggotaPage() {
           <Users className="size-4 text-brand" /> Daftar akun
         </h2>
         <ul className="divide-y divide-slate-100 dark:divide-white/5">
-          {members.map((m) => (
+          {withStatus.map((m) => (
             <li key={m.username} className="py-3">
               <div className="flex items-center gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-sm font-bold text-white">{m.display_name[0]}</span>
@@ -95,9 +162,13 @@ export default async function AnggotaPage() {
                     {m.display_name}
                     {m.role === "master" && <span className="chip bg-amber-400/15 px-1.5 py-0 text-[10px] text-amber-700 dark:text-amber-300"><Crown className="size-3" /> master</span>}
                     {m.must_change_password && <span className="chip bg-slate-500/10 px-1.5 py-0 text-[10px] text-slate-500">belum login</span>}
-                    <span className={`chip px-1.5 py-0 text-[10px] ${m.okok ? "bg-mint/15 text-mint-dark dark:text-mint" : "bg-slate-500/10 text-slate-500"}`}>
-                      {m.okok ? "Lengkap (OKOK)" : "Standar"}
+                    <span
+                      className={`chip px-1.5 py-0 text-[10px] ${m.st.premium ? "bg-amber-400/15 text-amber-700 dark:text-amber-300" : m.st.expired ? "bg-red-500/10 text-red-600 dark:text-red-400" : "bg-slate-500/10 text-slate-500"}`}
+                    >
+                      {m.role === "master" ? "Premium" : m.st.forever ? "Premium ∞" : m.st.premium ? `Premium s/d ${untilText(m.premium_until!)}` : m.st.expired ? "Premium habis" : "Free"}
                     </span>
+                    {m.okok && <span className="chip bg-mint/15 px-1.5 py-0 text-[10px] text-mint-dark dark:text-mint">ada data OKOK</span>}
+                    {m.req_at && !m.st.premium && <span className="chip bg-red-500/10 px-1.5 py-0 text-[10px] text-red-600 dark:text-red-400">minta Premium</span>}
                   </div>
                   <div className="muted text-xs">
                     @{m.username} · {m.buddies} gym buddy · <Camera className="inline size-3" /> {m.ai_today}
@@ -107,6 +178,14 @@ export default async function AnggotaPage() {
               </div>
               {m.username !== me.username && (
                 <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 pl-12">
+                <details className="group w-full">
+                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 text-xs font-semibold text-amber-700 underline dark:text-amber-300 [&::-webkit-details-marker]:hidden">
+                    <Crown className="size-3.5" /> Atur Premium
+                  </summary>
+                  <div className="mt-2">
+                    <PremiumButtons username={m.username} name={m.display_name} mode="manage" isPremium={m.st.premium} />
+                  </div>
+                </details>
                 <details className="group">
                   <summary className="muted inline-flex cursor-pointer list-none items-center gap-1 text-xs underline [&::-webkit-details-marker]:hidden">
                     <Camera className="size-3.5" /> Batas foto AI

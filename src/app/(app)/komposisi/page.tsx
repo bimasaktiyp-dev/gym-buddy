@@ -1,9 +1,7 @@
 import {
   Camera,
-  Check,
   Coins,
   History,
-  Lock,
   PencilLine,
   PersonStanding,
   TrendingDown,
@@ -19,12 +17,28 @@ import { aiQuota } from "@/lib/buddy";
 import { getBodyComps } from "@/lib/data";
 import { formatDay, todayJakarta } from "@/lib/dates";
 import Uploader from "../upload/Uploader";
+import PremiumLock, { OkokNote } from "@/components/PremiumLock";
+import { isPremium } from "@/lib/premium";
 import AllMetrics from "./AllMetrics";
 
 export const metadata = { title: "Komposisi tubuh" };
 
 export default async function KomposisiPage() {
   const user = await requireUser();
+  if (!isPremium(user)) {
+    return (
+      <div className="space-y-4">
+        <header>
+          <h1 className="text-2xl font-bold tracking-tight">Komposisi tubuh</h1>
+          <p className="muted text-sm">Data lengkap timbangan OKOK: lemak, otot, air, V-fat, metabolisme.</p>
+        </header>
+        <PremiumLock user={user} feature="Komposisi tubuh" />
+        <p className="muted text-center text-sm">
+          Berat badan & BMI tetap jalan di akun Free: timbang pakai timbangan biasa, catat di menu Catat.
+        </p>
+      </div>
+    );
+  }
   const today = todayJakarta();
   const [comps, quota] = await Promise.all([
     getBodyComps(user.username),
@@ -37,7 +51,6 @@ export default async function KomposisiPage() {
     ? Math.round((Date.parse(today) - Date.parse(latest.day)) / 86400000)
     : null;
   const terlaluSering = lastDays != null && lastDays < 6;
-  const terbuka = comps.length > 0; // versi lengkap terbuka setelah data OKOK pertama
 
   const sejakAwal =
     first && latest && first.id !== latest.id
@@ -180,63 +193,10 @@ export default async function KomposisiPage() {
             </div>
           ) : (
             <div className="space-y-3 text-sm">
-              <p className="flex items-start gap-2">
-                <Lock className="mt-0.5 size-4 shrink-0 text-brand" />
-                <span>
-                  <b>Versi lengkap belum terbuka.</b> Buka dengan melampirkan
-                  screenshot timbangan <b>OKOK</b> pertama kamu.
-                </span>
+              <p>
+                <b>Belum ada data komposisi.</b> Upload screenshot hasil timbang di aplikasi <b>OKOK</b>, atau isi angkanya manual.
               </p>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {[
-                  {
-                    t: "Standar",
-                    s: "tanpa OKOK",
-                    on: true,
-                    items: [
-                      "Berat & tren",
-                      "Kalori masuk & terbakar",
-                      "Gauge defisit",
-                      "Activity record",
-                      "Minum, BMI, buddy",
-                    ],
-                  },
-                  {
-                    t: "Lengkap",
-                    s: "pakai OKOK",
-                    on: false,
-                    items: [
-                      "Semua fitur standar",
-                      "Lemak (kg & %)",
-                      "Otot rangka",
-                      "V-fat, air",
-                      "Metabolisme (BMR) asli",
-                    ],
-                  },
-                ].map((v) => (
-                  <div
-                    key={v.t}
-                    className={`rounded-2xl border p-2.5 ${v.on ? "border-slate-200 dark:border-white/10" : "border-brand/40 bg-brand/5"}`}
-                  >
-                    <div className="font-semibold">
-                      {v.t} <span className="muted font-normal">· {v.s}</span>
-                    </div>
-                    <ul className="mt-1.5 space-y-1">
-                      {v.items.map((i) => (
-                        <li key={i} className="flex items-start gap-1">
-                          <Check className="mt-px size-3 shrink-0 text-emerald-500" />{" "}
-                          {i}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-              <p className="muted text-xs">
-                Tidak punya OKOK? Tidak apa-apa, aplikasi tetap jalan normal di
-                versi standar: cukup catat berat badan (timbangan biasa) dan
-                kalori di menu Catat.
-              </p>
+              <OkokNote />
             </div>
           )}
         </section>
@@ -246,7 +206,7 @@ export default async function KomposisiPage() {
           <section className="card space-y-3">
             <h2 className="card-title">
               <Camera className="size-4 text-brand" />{" "}
-              {terbuka ? "Upload screenshot OKOK" : "Buka versi lengkap"}
+              Upload screenshot OKOK
             </h2>
             <div className="flex gap-2.5 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-200">
               <Coins className="mt-0.5 size-4 shrink-0" />
@@ -254,7 +214,7 @@ export default async function KomposisiPage() {
                 <b>Pakai AI, berbayar</b> (±Rp10 per foto, dipotong dari saldo
                 Anthropic). Jangan terlalu sering: komposisi tubuh cukup{" "}
                 <b>1× seminggu</b>, timbang pagi yang harian cukup isi berat di
-                menu Catat. {terbuka ? "Kalau mau gratis, ketik manual saja di bawah." : "Setelah versi lengkap terbuka, data berikutnya juga bisa diketik manual (gratis)."}
+                menu Catat. Kalau mau hemat, ketik manual saja di bawah.
                 {terlaluSering && (
                   <>
                     {" "}
@@ -280,7 +240,7 @@ export default async function KomposisiPage() {
             )}
           </section>
 
-          {terbuka && (
+          {(
             <section className="card">
               <details>
                 <summary className="card-title cursor-pointer">

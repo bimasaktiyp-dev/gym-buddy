@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Info, Utensils } from "lucide-react";
+import { ChevronLeft, ChevronRight, Crown, Info, Lightbulb, Lock, Utensils } from "lucide-react";
+import RequestPremiumButton from "@/components/RequestPremiumButton";
+import { isPremium, pendingRequest } from "@/lib/premium";
+import Rekap from "./Rekap";
 import DeleteButton from "@/components/DeleteButton";
 import { ProgressBar } from "@/components/Stats";
 import { deleteFood } from "@/app/actions/food";
@@ -29,10 +32,11 @@ const nf = (n: number, d = 0) => n.toLocaleString("id-ID", { maximumFractionDigi
 
 export default async function MakanPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const user = await requireUser();
+  const premium = isPremium(user);
   const today = todayJakarta();
   const sp = await searchParams;
   const day = sp.day && isValidDay(sp.day) && sp.day <= today ? sp.day : today;
-  const [rows, freq, favRows] = await Promise.all([
+  const [rows, freq, favRows, pending] = await Promise.all([
     q<Row>(`SELECT id, meal, name, qty, unit, grams, kcal, protein, fat, carb FROM food_log WHERE username = $1 AND day = $2 ORDER BY created_at, id`, [user.username, day]),
     q<{ food_id: number }>(
       `SELECT food_id FROM food_log WHERE username = $1 AND food_id IS NOT NULL AND day >= $2
@@ -40,6 +44,7 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
       [user.username, addDays(today, -30)],
     ),
     q<Fav>(`SELECT id, food_id, name, qty, unit, kcal FROM food_fav WHERE username = $1 ORDER BY created_at DESC, id DESC LIMIT 20`, [user.username]),
+    premium ? false : pendingRequest(user.username),
   ]);
   const favs = favRows.map((f) => ({
     ...f,
@@ -186,7 +191,26 @@ export default async function MakanPage({ searchParams }: { searchParams: Promis
               );
             })}
           </section>
-          <Saran meals={saran} day={day} target={target} />
+          <Rekap username={user.username} end={day} proteinTarget={user.protein_target} kcalTarget={target} />
+          {premium ? (
+            <Saran meals={saran} day={day} target={target} />
+          ) : (
+            <section id="saran" className="card scroll-mt-20 space-y-3">
+              <h2 className="card-title">
+                <Lightbulb className="size-4 text-amber-500" /> Saran menu hari ini
+                <span className="chip ml-auto gap-1 bg-amber-500/15 text-[11px] text-amber-700 dark:text-amber-300">
+                  <Crown className="size-3" /> Premium
+                </span>
+              </h2>
+              <p className="flex gap-2 text-sm">
+                <Lock className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                <span>
+                  Paket sarapan, makan siang, makan malam &amp; buah yang pas dengan sisa jatah kalorimu, tinggal ketuk &quot;Makan ini&quot;. Khusus akun Premium.
+                </span>
+              </p>
+              <RequestPremiumButton pending={pending} />
+            </section>
+          )}
         </div>
       </div>
     </div>

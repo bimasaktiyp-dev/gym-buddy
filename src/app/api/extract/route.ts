@@ -3,6 +3,7 @@ import { aiQuota } from "@/lib/buddy";
 import { q } from "@/lib/db";
 import { todayJakarta } from "@/lib/dates";
 import { extractFromImage } from "@/lib/extract";
+import { isPremium, PREMIUM_ERROR } from "@/lib/premium";
 
 export const maxDuration = 60;
 
@@ -13,6 +14,7 @@ type Tipe = (typeof TIPE)[number];
 export async function POST(req: Request) {
   const user = await getCurrentUser();
   if (!user) return Response.json({ ok: false, error: "Belum login." }, { status: 401 });
+  if (!isPremium(user)) return Response.json({ ok: false, error: PREMIUM_ERROR }, { status: 403 });
 
   const body = (await req.json().catch(() => null)) as { image?: string; mediaType?: string } | null;
   if (!body?.image || !TIPE.includes(body.mediaType as Tipe)) {

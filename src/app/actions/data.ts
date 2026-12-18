@@ -1,10 +1,12 @@
 "use server";
 
+import { isPremium, PREMIUM_ERROR } from "@/lib/premium";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { isValidDay, todayJakarta } from "@/lib/dates";
 import { JENIS_KARDIO } from "@/lib/constants";
+import { autoProtein } from "@/lib/calc";
 import type { FormState } from "./auth";
 
 /** Angka dari form; terima koma sebagai desimal. Kosong -> null. */
@@ -137,6 +139,7 @@ const KOMP = ["weight_kg", "bmi", "fat_pct", "fat_kg", "smm_pct", "smm_kg", "mus
 
 export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormState> {
   const user = await requireUser();
+  if (!isPremium(user)) return { error: PREMIUM_ERROR };
   const day = dayOf(fd);
   if (!day) return { error: "Tanggal tidak valid." };
   const v = Object.fromEntries(KOMP.map((k) => [k, num(fd, k)])) as Record<(typeof KOMP)[number], number | null>;
@@ -158,10 +161,6 @@ export async function saveBodyComp(_p: FormState, fd: FormData): Promise<FormSta
     } catch {
       labels = null;
     }
-  }
-  if (!id && fd.get("source") !== "okok") {
-    const [row] = await q<{ n: number }>(`SELECT count(*)::int AS n FROM body_comp WHERE username = $1`, [user.username]);
-    if (!row?.n) return { error: "Versi lengkap dibuka dengan screenshot OKOK pertama dulu. Setelah itu baru bisa isi manual." };
   }
   if (id) {
     await q(
@@ -253,9 +252,12 @@ export async function saveProfile(_p: FormState, fd: FormData): Promise<FormStat
   if (protein == null || !inRange(protein, 30, 400)) return { error: "Target protein harus 30–400 g." };
   if (ms == null || !inRange(ms, 1, 50)) return { error: "Milestone harus 1–50%." };
   if (move == null || !inRange(move, 50, 3000)) return { error: "Target kalori aktif harus 50–3.000." };
+  // Protein tetap "otomatis" kalau angkanya sama dengan rumus, atau tidak disentuh (tinggi boleh berubah)
+  const p = Math.round(protein);
+  const proteinCustom = !height ? true : p === autoProtein(height) ? false : !(!user.protein_custom && p === user.protein_target);
   await q(
-    `UPDATE users SET sex = $2, birth_year = $3, height_cm = $4, kcal_target = $5, protein_target = $6, milestone_pct = $7, move_target_kcal = $8 WHERE username = $1`,
-    [user.username, sex, birthYear, height, Math.round(kcal), Math.round(protein), ms, Math.round(move)],
+    `UPDATE users SET sex = $2, birth_year = $3, height_cm = $4, kcal_target = $5, protein_target = $6, milestone_pct = $7, move_target_kcal = $8, protein_custom = $9 WHERE username = $1`,
+    [user.username, sex, birthYear, height, Math.round(kcal), Math.round(protein), ms, Math.round(move), proteinCustom],
   );
   return done("Profil tersimpan.");
 }

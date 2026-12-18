@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Activity, ChevronRight, Flame, Footprints, Lock, Moon, Scale, Utensils, Zap } from "lucide-react";
+import { Activity, ChevronRight, Crown, Flame, Footprints, Lock, Moon, Ruler, Scale, Utensils, Zap } from "lucide-react";
 import DayFlags from "@/components/DayFlags";
 import QuickActions from "@/components/QuickActions";
 import { getIncomingInvites } from "@/lib/buddy";
@@ -13,6 +13,10 @@ import { requireUser } from "@/lib/auth";
 import { getOverview, getWaterSummary, JENIS_KARDIO, waterTarget } from "@/lib/data";
 import { WARNA_SPORT } from "@/lib/constants";
 import { formatDay } from "@/lib/dates";
+import { q } from "@/lib/db";
+import { masterContact, premiumStatus, waLink } from "@/lib/premium";
+import { bmi, bmiCat, bmr } from "@/lib/calc";
+import WaistChart, { batas, type WaistRow } from "@/components/WaistChart";
 
 const KARDIO_WARNA = WARNA_SPORT;
 
@@ -58,9 +62,18 @@ function MiniStat({ icon: Icon, label, value, sub }: { icon: typeof Scale; label
   );
 }
 
-export default async function Dashboard() {
+export default async function Dashboard({ searchParams }: { searchParams: Promise<{ mulai?: string }> }) {
   const user = await requireUser();
-  const [o, water, incoming] = await Promise.all([getOverview(user.username, user.milestone_pct), getWaterSummary(user.username), getIncomingInvites(user.username)]);
+  const welcome = (await searchParams).mulai === "1";
+  const prem = premiumStatus(user);
+  const [o, water, incoming, waistRows, master] = await Promise.all([
+    getOverview(user.username, user.milestone_pct),
+    getWaterSummary(user.username),
+    getIncomingInvites(user.username),
+    prem.premium ? Promise.resolve([] as WaistRow[]) : q<WaistRow>(`SELECT id, day, cm FROM waist_log WHERE username = $1 ORDER BY day DESC, id DESC LIMIT 12`, [user.username]),
+    prem.premium && (prem.daysLeft == null || prem.daysLeft > 7) ? Promise.resolve(null) : masterContact(),
+  ]);
+  const waist = waistRows.map((w) => ({ ...w, cm: Number(w.cm) })).reverse();
   const t = o.todayLog;
   const latihanDone = o.cardioToday.length > 0 || !!t?.gym || !!t?.rest_day;
   const latihan = o.cardioToday.length
@@ -108,6 +121,69 @@ export default async function Dashboard() {
           </span>
           <span className="shrink-0 rounded-lg bg-brand px-2.5 py-1 text-xs font-semibold text-white">Lihat</span>
         </Link>
+      )}
+
+      {/* Setelah isian awal: ringkasan angka hasil hitungan */}
+      {welcome && (() => {
+        const kg = o.currentAvg ?? o.series.at(-1)?.weight ?? null;
+        if (!kg || !user.height_cm || !user.birth_year || (user.sex !== "L" && user.sex !== "P")) return null;
+        const b = bmi(kg, user.height_cm);
+        const cat = bmiCat(b);
+        const base = bmr(kg, user.height_cm, Number(o.today.slice(0, 4)) - user.birth_year, user.sex);
+        return (
+          <section className="page-enter card space-y-3 border border-brand/30">
+            <h2 className="text-lg font-bold">Siap, ini titik awalmu 🎯</h2>
+            <dl className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+              {[
+                { k: "BMI (Asia)", v: b.toLocaleString("id-ID", { maximumFractionDigits: 1 }), s: cat.label },
+                { k: "Kalori istirahat (BMR)", v: `${Math.round(base).toLocaleString("id-ID")} kcal`, s: "rumus Mifflin-St Jeor" },
+                { k: "Target makan", v: `${user.kcal_target.toLocaleString("id-ID")} kcal`, s: `protein ${user.protein_target} g/hari` },
+                { k: "Target turun pertama", v: o.milestone ? `${fmt(o.milestone.target)} kg` : "–", s: `−${user.milestone_pct}% dari ${fmt(kg)} kg` },
+              ].map((x) => (
+                <div key={x.k} className="rounded-2xl bg-slate-50 p-2.5 dark:bg-white/5">
+                  <dt className="muted text-xs">{x.k}</dt>
+                  <dd className="font-bold tabular-nums">{x.v}</dd>
+                  <dd className="muted text-[11px]">{x.s}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="muted text-xs">
+              Mulai besok: timbang tiap pagi & catat makanan. Target bisa diubah di Profil atau dihitung ulang di Kalkulator.
+            </p>
+          </section>
+        );
+      })()}
+
+      {/* Masa Premium: pengingat 7 hari sebelum habis, atau sudah habis */}
+      {(prem.expired || (prem.daysLeft != null && prem.daysLeft <= 7)) && (
+        <div className="page-enter -mb-1 flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-3 py-2.5 text-sm">
+          <Crown className="size-5 shrink-0 text-amber-500" />
+          <span className="min-w-0 flex-1">
+            {prem.expired ? (
+              <>
+                <b>Masa Premium sudah habis.</b> Data lengkapmu tetap tersimpan.
+              </>
+            ) : (
+              <>
+                <b>Premium berakhir {prem.daysLeft === 0 ? "hari ini" : `${formatDay(prem.until!)} (${prem.daysLeft} hari lagi)`}.</b> Hubungi master untuk perpanjang.
+              </>
+            )}
+          </span>
+          {master?.wa ? (
+            <a
+              href={waLink(master.wa, `Halo, saya (${user.display_name}, @${user.username}) mau perpanjang Premium Gym Buddy.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white"
+            >
+              Perpanjang
+            </a>
+          ) : (
+            <Link href="/komposisi" className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">
+              Lihat
+            </Link>
+          )}
+        </div>
       )}
 
       {/* Status defisit: 1 baris kecil, tap untuk detail */}
@@ -171,7 +247,7 @@ export default async function Dashboard() {
       </Reveal>
 
       <Reveal delay={60}>
-        <QuickActions today={o.today} burned={t?.burned_kcal ?? null} water={{ ml: water.todayMl, target: waterTarget(user), glass: user.glass_ml, lastAt: water.lastAt }} />
+        <QuickActions premium={prem.premium} today={o.today} burned={t?.burned_kcal ?? null} water={{ ml: water.todayMl, target: waterTarget(user), glass: user.glass_ml, lastAt: water.lastAt }} />
       </Reveal>
 
       {(profilKurang || !o.milestone) && (
@@ -243,6 +319,8 @@ export default async function Dashboard() {
           <WeightTrend series={o.series} today={o.today} target={o.milestone?.target} />
         </Reveal>
 
+{prem.premium ? (
+<>
         {/* Body comp */}
         <Reveal as="section" delay={0} className="card">
           <div className="mb-3 flex items-baseline justify-between">
@@ -282,13 +360,50 @@ export default async function Dashboard() {
             <Link href="/komposisi" className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 p-4 text-sm dark:border-white/10">
               <Lock className="size-5 shrink-0 text-brand" />
               <span className="flex-1">
-                <b>Versi lengkap</b> (lemak, otot, V-fat, metabolisme) terbuka kalau kamu punya timbangan OKOK. Tanpa OKOK, aplikasi tetap jalan
-                normal pakai berat & kalori.
+                <b>Belum ada data komposisi.</b> Upload screenshot timbangan OKOK untuk lihat lemak, otot, V-fat & metabolisme.
               </span>
               <ChevronRight className="muted size-4" />
             </Link>
           )}
         </Reveal>
+</>
+) : (
+<>
+        {/* Akun Free: Lingkar perut menggantikan Komposisi tubuh */}
+        <Reveal as="section" delay={0} className="card">
+          <div className="mb-3 flex items-baseline justify-between gap-2">
+            <h2 className="card-title">
+              <Link href="/lingkar" className="hover:underline">Lingkar perut ›</Link>
+            </h2>
+            <Link href="/komposisi" className="chip gap-1 bg-amber-500/15 text-[11px] text-amber-700 dark:text-amber-300">
+              <Crown className="size-3" /> Data lengkap: Premium
+            </Link>
+          </div>
+          {waist.length ? (
+            <div className="space-y-3">
+              <p className="flex items-baseline gap-2">
+                <span className="text-3xl font-extrabold tabular-nums">{fmt(waist.at(-1)!.cm)}</span>
+                <span className="muted text-sm">cm · {formatDay(waist.at(-1)!.day)}</span>
+                {waist.length > 1 && (
+                  <span className={`ml-auto text-sm font-semibold tabular-nums ${waist.at(-1)!.cm <= waist[0].cm ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                    {signed(waist.at(-1)!.cm - waist[0].cm, 1)} cm
+                  </span>
+                )}
+              </p>
+              <WaistChart rows={waist} limit={batas(user.sex)} />
+            </div>
+          ) : (
+            <Link href="/lingkar" className="flex items-center gap-3 rounded-2xl border-2 border-dashed border-slate-200 p-4 text-sm dark:border-white/10">
+              <Ruler className="size-5 shrink-0 text-brand" />
+              <span className="flex-1">
+                <b>Ukur lingkar perut seminggu sekali.</b> Turunnya lingkar perut = lemak perut berkurang, walau berat kadang naik-turun.
+              </span>
+              <ChevronRight className="muted size-4" />
+            </Link>
+          )}
+        </Reveal>
+</>
+)}
 
         {/* Energi */}
         <Reveal as="section" delay={80} className="card">

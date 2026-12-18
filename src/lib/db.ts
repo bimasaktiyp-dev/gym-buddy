@@ -196,6 +196,21 @@ const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS food_user_day ON food_log (username, day)`,
+  // Premium: aktif selama premium_until >= hari ini (YYYY-MM-DD, '9999-12-31' = tanpa batas). Master selalu premium.
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until text`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_set boolean NOT NULL DEFAULT false`,
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS master_wa text`,
+  // false = target protein mengikuti rumus (1,5 g × berat ideal); true = diisi sendiri di Profil
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS protein_custom boolean NOT NULL DEFAULT false`,
+  // Sekali saja saat fitur premium masuk: Winda premium tanpa batas (premium_set mencegah ditimpa lagi).
+  `UPDATE users SET premium_until = '9999-12-31', premium_set = true WHERE username = 'winda' AND premium_set = false`,
+  `CREATE TABLE IF NOT EXISTS premium_request (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    status text NOT NULL DEFAULT 'pending',
+    created_at timestamptz NOT NULL DEFAULT now(),
+    handled_at timestamptz
+  )`,
   // Makanan favorit (dengan jumlah biasanya), untuk tambah sekali ketuk
   `CREATE TABLE IF NOT EXISTS food_fav (
     id serial PRIMARY KEY,

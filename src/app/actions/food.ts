@@ -1,5 +1,6 @@
 "use server";
 
+import { premiumUser, PREMIUM_ERROR } from "@/lib/premium";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
@@ -135,6 +136,7 @@ export async function addFromFav(id: number, day: string, meal: string): Promise
 
 /** Tambah satu paket saran menu sekaligus. */
 export async function addCombo(day: string, meal: string, items: { id: number; qty: number }[]): Promise<FormState> {
+  if (!(await premiumUser())) return { error: PREMIUM_ERROR };
   const user = await requireUser();
   const d = validDay(day);
   const m = validMeal(meal);

@@ -1,4 +1,7 @@
-import { Activity, Clock, Dumbbell, Flame, HeartHandshake, Mail, Send, Utensils } from "lucide-react";
+import { Activity, Clock, Dumbbell, Flame, HeartHandshake, Lock, Mail, Ruler, Send, Utensils } from "lucide-react";
+import Link from "next/link";
+import { q } from "@/lib/db";
+import { isPremium } from "@/lib/premium";
 import ActionForm from "@/components/ActionForm";
 import { RespondButtons, SmallAction } from "@/components/BuddyButtons";
 import { CompareChart, WeightTrend, type CompareSeries } from "@/components/Charts";
@@ -19,7 +22,17 @@ export default async function BuddyPage() {
   const [state, users] = await Promise.all([getBuddyState(me.username), getAllUsers()]);
   const byName = new Map(users.map((u) => [u.username, u]));
   const people = [me, ...state.buddies.map((b) => byName.get(b.username)!).filter(Boolean)];
-  const all = await Promise.all(people.map(async (u, i) => ({ u, color: SERI[i % SERI.length], o: await getOverview(u.username, u.milestone_pct) })));
+  const all = await Promise.all(
+    people.map(async (u, i) => {
+      const [o, waist] = await Promise.all([
+        getOverview(u.username, u.milestone_pct),
+        q<{ day: string; cm: number }>(`SELECT day, cm FROM waist_log WHERE username = $1 ORDER BY day DESC, id DESC LIMIT 2`, [u.username]),
+      ]);
+      return { u, color: SERI[i % SERI.length], o, waist: waist.map((w) => ({ day: w.day, cm: Number(w.cm) })) };
+    }),
+  );
+  // Komposisi tubuh (OKOK) hanya terlihat kalau yang melihat Premium dan pemilik datanya juga Premium.
+  const viewerPremium = isPremium(me);
   const today = all[0]?.o.today ?? "";
   const slotsLeft = MAX_BUDDIES - state.used;
 
@@ -162,7 +175,7 @@ export default async function BuddyPage() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 md:gap-6">
-        {ordered.map(({ u, o, color }) => (
+        {ordered.map(({ u, o, color, waist }) => (
           <section key={u.username} className="card space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2.5 text-lg font-bold">
@@ -182,7 +195,17 @@ export default async function BuddyPage() {
 
             <WeightTrend series={o.series} today={o.today} target={o.milestone?.target} color={color} />
 
-            {o.latest ? (
+            {o.latest && isPremium(u) && !viewerPremium ? (
+              <p className="flex items-center gap-2 rounded-2xl bg-amber-500/10 px-3 py-2 text-xs text-amber-800 dark:text-amber-200">
+                <Lock className="size-3.5 shrink-0" />
+                <span>
+                  Komposisi tubuh (lemak, otot, V-fat) hanya terlihat oleh akun Premium.{" "}
+                  <Link href="/komposisi" className="font-semibold underline">
+                    Lihat Premium
+                  </Link>
+                </span>
+              </p>
+            ) : o.latest && isPremium(u) ? (
               <div>
                 <p className="muted mb-2 text-xs">
                   Body comp {formatDay(o.latest.day)}
@@ -192,6 +215,21 @@ export default async function BuddyPage() {
               </div>
             ) : (
               <p className="muted text-sm">Versi standar (tanpa data komposisi tubuh OKOK).</p>
+            )}
+
+            {waist[0] && (
+              <p className="flex items-center gap-2 text-sm">
+                <Ruler className="size-4 shrink-0 text-brand" />
+                <span>
+                  Lingkar perut <b className="tabular-nums">{fmt(waist[0].cm)} cm</b>
+                  {waist[1] && (
+                    <span className={`ml-1 text-xs tabular-nums ${waist[0].cm <= waist[1].cm ? "text-emerald-600 dark:text-emerald-400" : "text-red-600 dark:text-red-400"}`}>
+                      ({signed(waist[0].cm - waist[1].cm, 1)} cm)
+                    </span>
+                  )}
+                  <span className="muted text-xs"> · {formatDay(waist[0].day)}</span>
+                </span>
+              </p>
             )}
 
             <dl className="grid grid-cols-4 gap-2 text-center">

@@ -1,5 +1,6 @@
 "use server";
 
+import { setPremium } from "./premium";
 import { revalidatePath } from "next/cache";
 import { requireMaster, requireUser } from "@/lib/auth";
 import { MAX_BUDDIES, slotsUsed } from "@/lib/buddy";
@@ -83,6 +84,7 @@ export async function addMember(_p: FormState, fd: FormData): Promise<FormState>
   const password = String(fd.get("password") || "");
   const sex = String(fd.get("sex") || "");
   const invite = fd.get("invite") === "on";
+  const premium = String(fd.get("premium") || "free");
   if (!/^[a-z][a-z0-9_]{2,19}$/.test(username)) return { error: "Username 3–20 huruf kecil/angka/_, diawali huruf." };
   if (name.length < 2 || name.length > 30) return { error: "Nama tampilan 2–30 karakter." };
   if (password.length < 8) return { error: "Password awal minimal 8 karakter." };
@@ -97,9 +99,13 @@ export async function addMember(_p: FormState, fd: FormData): Promise<FormState>
     [username, name, hashPassword(password), sex || null],
   );
   let note = "";
+  if (premium !== "free") {
+    const r = await setPremium(username, premium);
+    note += r.error ? ` (Premium belum aktif: ${r.error})` : ` ${r.ok}`;
+  }
   if (invite) {
     const err = await createInvite(master.username, username);
-    note = err ? ` (Undangan buddy belum terkirim: ${err})` : " Undangan gym buddy juga sudah dikirim.";
+    note += err ? ` (Undangan buddy belum terkirim: ${err})` : " Undangan gym buddy juga sudah dikirim.";
   }
   return done(`Akun ${name} (@${username}) dibuat. Kasih tahu password awalnya; dia wajib ganti saat login pertama.${note}`);
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Crown, KeyRound, LogOut, Palette, Smartphone, Target, UserPlus } from "lucide-react";
+import { ChevronRight, Crown, KeyRound, LogOut, MessageCircle, Palette, Smartphone, Target, UserPlus } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
 import { Field } from "@/components/Fields";
 import { ThemePicker } from "@/components/Theme";
@@ -8,6 +8,10 @@ import { saveProfile } from "@/app/actions/data";
 import { isMaster, requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { suggestMoveTarget } from "@/lib/deficit";
+import { formatDay } from "@/lib/dates";
+import { masterContact, pendingRequest, premiumStatus } from "@/lib/premium";
+import { saveMasterWa } from "@/app/actions/premium";
+import RequestPremiumButton from "@/components/RequestPremiumButton";
 
 export const metadata = { title: "Profil" };
 
@@ -22,6 +26,7 @@ export default async function ProfilPage() {
     [user.username],
   );
   const berat = last ? Number(last.weight_kg) : null;
+  const [master, pending] = await Promise.all([masterContact(), pendingRequest(user.username)]);
   const saranMove = suggestMoveTarget(berat);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -51,13 +56,25 @@ export default async function ProfilPage() {
             <Field name="height_cm" label="Tinggi" unit="cm" defaultValue={user.height_cm} />
             <Field name="milestone_pct" label="Milestone turun" unit="%" defaultValue={user.milestone_pct} required />
             <Field name="kcal_target" label="Target kalori" unit="kcal/hari" defaultValue={user.kcal_target} inputMode="numeric" step="1" required />
-            <Field name="protein_target" label="Target protein" unit="g/hari" defaultValue={user.protein_target} inputMode="numeric" step="1" required />
+            <Field
+              name="protein_target"
+              label={user.protein_custom ? "Target protein" : "Target protein (otomatis)"}
+              unit="g/hari"
+              defaultValue={user.protein_target}
+              inputMode="numeric"
+              step="1"
+              required
+            />
             <Field name="move_target_kcal" label="Target kalori aktif (Move)" unit="kcal/hari" defaultValue={user.move_target_kcal} inputMode="numeric" step="1" required />
           </div>
           <p className="muted text-xs">
             Belum tahu target kalori? Hitung di{" "}
             <Link href="/kalkulator#kalori" className="font-semibold text-brand underline dark:text-[#6aa8ff]">Kalkulator → Kalori</Link>, lalu
             ketuk &quot;Pakai sebagai target&quot;. Samakan juga target di Huawei Health. Evaluasi lagi setelah 3–4 minggu dari tren berat.
+          </p>
+          <p className="muted text-xs">
+            Target protein otomatis = 1,5 g × berat ideal (berat di BMI 22,9 untuk tinggi kamu), cukup untuk menjaga otot saat defisit. Ganti angkanya kalau mau
+            atur sendiri.
           </p>
           {saranMove != null && (
             <p className="rounded-2xl bg-brand/10 p-3 text-xs leading-relaxed">
@@ -69,6 +86,41 @@ export default async function ProfilPage() {
           )}
         </ActionForm>
       </section>
+
+      {/* Status akun */}
+      {(() => {
+        const st = premiumStatus(user);
+        return (
+          <section className="card space-y-3">
+            <h2 className="card-title">
+              <Crown className="size-4 text-amber-500" /> Status akun
+              <span className={`chip ml-auto text-[11px] ${st.premium ? "bg-amber-400/15 text-amber-700 dark:text-amber-300" : "bg-slate-500/10 text-slate-500"}`}>
+                {isMaster(user) ? "Master · Premium" : st.forever ? "Premium tanpa batas" : st.premium ? `Premium s/d ${formatDay(st.until!)} ${st.until!.slice(0, 4)}` : st.expired ? "Premium habis" : "Free"}
+              </span>
+            </h2>
+            {isMaster(user) ? (
+              <ActionForm action={saveMasterWa} submitLabel="Simpan nomor">
+                <label className="block">
+                  <span className="label flex items-center gap-1">
+                    <MessageCircle className="size-3.5 text-emerald-600" /> Nomor WhatsApp master
+                  </span>
+                  <input name="master_wa" inputMode="tel" autoComplete="off" className="input" defaultValue={master.wa ? `+${master.wa}` : ""} placeholder="mis. 0812xxxxxxx" />
+                </label>
+                <p className="muted text-xs">
+                  Dipakai tombol &quot;Hubungi master&quot; (pesan timbangan / minta & perpanjang Premium). Kosongkan kalau tidak mau ditampilkan.
+                </p>
+              </ActionForm>
+            ) : st.premium ? (
+              <p className="muted text-sm">Komposisi tubuh (OKOK), upload screenshot AI, dan saran menu terbuka.</p>
+            ) : (
+              <>
+                <p className="muted text-sm">Akun Free: berat, BMI, kalori, makanan & rekap gizi, olahraga, gym, lingkar perut. Data lengkap (OKOK, upload AI, saran menu) khusus Premium.</p>
+                <RequestPremiumButton pending={pending} />
+              </>
+            )}
+          </section>
+        );
+      })()}
 
       <section className="card">
         <h2 className="card-title mb-3">

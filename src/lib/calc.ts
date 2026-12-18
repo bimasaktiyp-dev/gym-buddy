@@ -24,6 +24,11 @@ export function idealWeight(cm: number, sex: "L" | "P") {
   return base - base * (sex === "L" ? 0.1 : 0.15);
 }
 
+/** Target protein bawaan: 1,5 g × berat ideal (berat di BMI 22,9 = batas atas normal Asia-Pasifik),
+ *  dibulatkan ke 5 g. Untuk orang dengan berat berlebih, protein dihitung dari berat ideal, bukan berat sekarang;
+ *  1,5 g/kg cukup untuk menjaga otot selama defisit + latihan beban. */
+export const autoProtein = (cm: number) => Math.round((1.5 * weightAtBmi(22.9, cm)) / 5) * 5;
+
 /** BMR Mifflin-St Jeor (1990). */
 export function bmr(kg: number, cm: number, age: number, sex: "L" | "P") {
   return 10 * kg + 6.25 * cm - 5 * age + (sex === "L" ? 5 : -161);

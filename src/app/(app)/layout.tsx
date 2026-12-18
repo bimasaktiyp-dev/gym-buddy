@@ -3,15 +3,22 @@ import { GlassWater, PersonStanding } from "lucide-react";
 import { ThemeButton } from "@/components/Theme";
 import { Logo } from "@/components/Brand";
 import Navigation from "@/components/BottomNav";
-import { requireUser } from "@/lib/auth";
+import { isMaster, requireUser } from "@/lib/auth";
 import { countIncomingInvites } from "@/lib/buddy";
+import { q } from "@/lib/db";
+import { isPremium } from "@/lib/premium";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
-  const invites = await countIncomingInvites(user.username);
+  const master = isMaster(user);
+  const [invites, req] = await Promise.all([
+    countIncomingInvites(user.username),
+    master ? q<{ n: number }>(`SELECT count(*)::int AS n FROM premium_request WHERE status = 'pending'`) : Promise.resolve([{ n: 0 }]),
+  ]);
+  const requests = Number(req[0]?.n ?? 0);
   return (
     <>
-      <Navigation name={user.display_name} invites={invites} />
+      <Navigation name={user.display_name} invites={invites} premium={isPremium(user)} master={master} requests={requests} />
       <div className="md:pl-64">
         {/* Header HP */}
         <header className="sticky top-0 z-20 border-b border-slate-200/60 bg-[#f2f5fa]/95 pt-[env(safe-area-inset-top)] md:hidden dark:border-white/5 dark:bg-navy-950/95">

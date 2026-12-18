@@ -105,7 +105,7 @@ export default function Uploader({ today, isFirst, only }: { today: string; isFi
           {st.data.kind === "okok" && st.data.okok && (
             <section className="card">
               <h2 className="card-title mb-2">Body comp (OKOK)</h2>
-              {isFirst && <p className="mb-2 text-xs text-mint-dark dark:text-mint">Ini data OKOK pertama kamu: setelah disimpan, versi lengkap Komposisi tubuh terbuka.</p>}
+              {isFirst && <p className="mb-2 text-xs text-mint-dark dark:text-mint">Ini data OKOK pertama kamu: jadi titik awal untuk melihat perubahan lemak &amp; otot.</p>}
               <ActionForm key={st.n} action={saveBodyComp} submitLabel="Simpan body comp" onSuccess={() => setSaved(true)}>
                 <input type="hidden" name="source" value="okok" />
                 <input type="hidden" name="labels" value={JSON.stringify(st.data.okok.labels ?? null)} />

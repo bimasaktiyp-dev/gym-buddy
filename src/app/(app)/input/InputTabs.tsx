@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, ChevronRight, Dumbbell, PersonStanding, Ruler, Scale, Utensils } from "lucide-react";
+import { Activity, BarChart3, Camera, ChevronRight, Crown, Dumbbell, Lightbulb, Lock, PersonStanding, Ruler, Scale, Utensils } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
 import { DayField, Field } from "@/components/Fields";
 import { saveNutrition, saveWeight } from "@/app/actions/data";
@@ -19,19 +19,23 @@ const GROUPS = [
       { href: "/makan", icon: Utensils, label: "Makanan", sub: "cari makanan, kalori dihitung otomatis" },
       { href: "/aktivitas#catat", icon: Activity, label: "Olahraga", sub: "tennis, renang, treadmill, dll." },
       { href: "/gym", icon: Dumbbell, label: "Gym", sub: "program pelatih & beban per gerakan" },
+      { href: "/lingkar", icon: Ruler, label: "Lingkar perut", sub: "ukur seminggu sekali" },
+      { href: "/makan#rekap", icon: BarChart3, label: "Rekap gizi", sub: "protein, lemak, karbo 7 hari" },
     ],
   },
   {
     title: "Data lengkap",
+    premium: true,
     links: [
-      { href: "/lingkar", icon: Ruler, label: "Lingkar perut", sub: "ukur seminggu sekali" },
-      { href: "/komposisi", icon: PersonStanding, label: "Komposisi tubuh", sub: "data timbangan OKOK" },
+      { href: "/komposisi", icon: PersonStanding, label: "Komposisi tubuh", sub: "12 angka timbangan OKOK" },
+      { href: "/upload", icon: Camera, label: "Upload screenshot", sub: "OKOK & Huawei Health dibaca AI" },
+      { href: "/makan#saran", icon: Lightbulb, label: "Saran menu", sub: "paket makan sesuai sisa kalori" },
     ],
   },
 ];
 type Key = (typeof TABS)[number]["key"];
 
-export default function InputTabs({ today }: { today: string }) {
+export default function InputTabs({ today, premium }: { today: string; premium: boolean }) {
   const [tab, setTab] = useState<Key>("berat");
 
   // Link dari dashboard: /input#makan dst.
@@ -97,7 +101,14 @@ export default function InputTabs({ today }: { today: string }) {
 
         {GROUPS.map((g) => (
         <div key={g.title}>
-        <p className="label mt-5">{g.title}</p>
+        <p className="label mt-5 flex items-center gap-1.5">
+          {g.title}
+          {g.premium && (
+            <span className="chip gap-1 bg-amber-500/15 px-2 py-0 text-[10px] text-amber-700 dark:text-amber-300">
+              <Crown className="size-3" /> Premium
+            </span>
+          )}
+        </p>
         <ul className="space-y-1.5">
           {g.links.map((l) => (
             <li key={l.href}>
@@ -107,7 +118,7 @@ export default function InputTabs({ today }: { today: string }) {
                   <b className="block">{l.label}</b>
                   <span className="muted block truncate text-xs">{l.sub}</span>
                 </span>
-                <ChevronRight className="size-4 shrink-0 text-slate-400" />
+                {g.premium && !premium ? <Lock className="size-4 shrink-0 text-amber-500" aria-label="Premium" /> : <ChevronRight className="size-4 shrink-0 text-slate-400" />}
               </Link>
             </li>
           ))}

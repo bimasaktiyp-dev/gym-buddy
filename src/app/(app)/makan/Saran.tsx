@@ -12,7 +12,7 @@ export default function Saran({ meals, day, target }: { meals: (Omit<SaranMeal, 
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<Record<string, string>>({});
   return (
-    <section className="card space-y-3">
+    <section id="saran" className="card scroll-mt-20 space-y-3">
       <div>
         <h2 className="card-title">
           <Lightbulb className="size-4 text-amber-500" /> Saran menu hari ini

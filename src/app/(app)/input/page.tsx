@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { getDailyLogs } from "@/lib/data";
 import { addDays, formatDay, todayJakarta } from "@/lib/dates";
 import InputTabs from "./InputTabs";
+import { isPremium } from "@/lib/premium";
 
 export const metadata = { title: "Catat" };
 
@@ -30,7 +31,7 @@ export default async function InputPage() {
       </header>
 
       <div className="grid gap-4 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-6">
-        <InputTabs today={today} />
+        <InputTabs today={today} premium={isPremium(user)} />
 
         <div className="space-y-4 md:space-y-6">
           <section className="card">

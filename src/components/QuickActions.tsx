@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
-import { Activity, Camera, Droplets, Flame, Plus, Scale, Utensils, Zap } from "lucide-react";
+import { Activity, Camera, Droplets, Flame, Lock, Plus, Scale, Utensils, Zap } from "lucide-react";
 import { addWater, saveActivity } from "@/app/actions/data";
 
 type Water = { ml: number; target: number; glass: number; lastAt: string | null };
@@ -77,7 +77,7 @@ function WaterQuick({ w }: { w: Water }) {
 }
 
 /** Aksi cepat di dashboard: isi kalori aktif hari ini dalam 1 langkah, plus pintasan. */
-export default function QuickActions({ today, burned, water }: { today: string; burned: number | null; water: Water }) {
+export default function QuickActions({ today, burned, water, premium = true }: { today: string; burned: number | null; water: Water; premium?: boolean }) {
   const [state, action, pending] = useActionState(saveActivity, {});
   const ref = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -130,8 +130,13 @@ export default function QuickActions({ today, burned, water }: { today: string; 
       <div className="mt-3 grid grid-cols-4 gap-2">
         {shortcuts.map((s) => (
           <Link key={s.href} href={s.href} className="press flex flex-col items-center gap-1.5 rounded-2xl border border-slate-100 p-2.5 text-center text-[11px] font-semibold transition hover:bg-slate-50 dark:border-white/5 dark:hover:bg-white/5">
-            <span className={`flex size-9 items-center justify-center rounded-xl ${s.tint}`}>
+            <span className={`relative flex size-9 items-center justify-center rounded-xl ${s.tint}`}>
               <s.icon className="size-[18px]" />
+              {s.href === "/upload" && !premium && (
+                <span className="absolute -right-1.5 -top-1.5 flex size-4 items-center justify-center rounded-full bg-amber-500">
+                  <Lock className="size-2.5 text-white" />
+                </span>
+              )}
             </span>
             {s.label}
           </Link>
