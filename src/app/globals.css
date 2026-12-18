@@ -170,6 +170,24 @@ select.input {
 .sf-drop { animation: sf-drop 0.75s ease-in 2 both; }
 .sf-twinkle { transform-box: fill-box; transform-origin: center; animation: sf-twinkle 1.8s ease-in-out infinite; }
 
+/* Mangkok makanan (halaman Makanan) */
+@keyframes bowl-drop { 0% { transform: translateY(-110px) rotate(-25deg); opacity: 0; } 55% { transform: translateY(6px) rotate(8deg); opacity: 1; } 75% { transform: translateY(-8px) rotate(-4deg); } 100% { transform: none; } }
+@keyframes bowl-drop-soft { 0% { transform: translateY(-40px); opacity: 0; } 70% { transform: translateY(3px); opacity: 1; } 100% { transform: none; } }
+@keyframes bowl-wobble { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg) scale(1.03, 0.97); } 45% { transform: rotate(3deg); } 70% { transform: rotate(-1.5deg); } }
+@keyframes bowl-steam { 0% { opacity: 0; transform: translateY(8px) scaleY(0.8); } 30% { opacity: 0.9; } 100% { opacity: 0; transform: translateY(-18px) scaleY(1.1); } }
+@keyframes bowl-spill { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@keyframes food-in { from { opacity: 0; transform: translateX(-10px) scale(0.98); background: rgb(251 146 60 / 0.18); } to { opacity: 1; transform: none; background: transparent; } }
+.bowl-drop { transform-box: fill-box; transform-origin: center bottom; animation: bowl-drop 0.8s cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.bowl-drop-soft { transform-box: fill-box; transform-origin: center bottom; animation: bowl-drop-soft 0.55s ease-out both; }
+.bowl-wobble { transform-origin: 50% 90%; animation: bowl-wobble 0.7s ease 0.35s; }
+.bowl-steam { transform-box: fill-box; transform-origin: center bottom; animation: bowl-steam 2.4s ease-in-out infinite; }
+.bowl-spill { transform-box: fill-box; transform-origin: center; animation: bowl-spill 1.6s ease-in-out infinite; }
+@keyframes bowl-toast { 0% { opacity: 0; transform: translate(-50%, -16px) scale(0.9); } 12%, 85% { opacity: 1; transform: translate(-50%, 0) scale(1); } 100% { opacity: 0; transform: translate(-50%, -10px); } }
+@keyframes bowl-toast-drop { 0% { opacity: 0; transform: translateY(-14px); } 40% { opacity: 1; } 75% { opacity: 1; transform: translateY(12px) scale(0.8); } 100% { opacity: 0; transform: translateY(16px) scale(0.5); } }
+.bowl-toast { transform: translateX(-50%); animation: bowl-toast 1.6s ease-out both; }
+.bowl-toast-drop { animation: bowl-toast-drop 0.9s ease-in 0.15s both; }
+.food-in { animation: food-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; animation-delay: var(--d, 0ms); }
+
 /* Si Oyen (kucing di Beranda) */
 @keyframes cat-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(var(--bx, 1.02), var(--by, 1.035)); } }
 @keyframes cat-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
@@ -191,5 +209,5 @@ select.input {
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal[data-shown], .page-enter, .draw, .bar-grow, .ring-fill, .bar-fill { animation: none !important; opacity: 1; transform: none; stroke-dasharray: none; }
   .gauge-needle { animation: none !important; }
-  .sf-sway, .sf-pulse, .sf-twinkle, .cat-breathe, .cat-blink, .cat-tail, .cat-sweat, .oyen-float { animation: none !important; }
+  .sf-sway, .sf-pulse, .sf-twinkle, .cat-breathe, .cat-blink, .cat-tail, .cat-sweat, .oyen-float, .bowl-drop, .bowl-drop-soft, .bowl-wobble, .bowl-steam, .bowl-spill, .food-in, .bowl-toast-drop { animation: none !important; }
 }
