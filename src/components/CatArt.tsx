@@ -1,8 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Cat } from "lucide-react";
-import { BMI_CATS, bmi, bmiCat, weightAtBmi } from "@/lib/calc";
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const ease = (t: number) => 1 - (1 - t) ** 3;
@@ -17,7 +15,7 @@ const KNOTS: [number, number][] = [
   [30, 0.78],
   [36, 1],
 ];
-function fatness(b: number) {
+export function fatness(b: number) {
   if (b <= KNOTS[0][0]) return 0;
   for (let i = 1; i < KNOTS.length; i++) {
     const [x1, y1] = KNOTS[i];
@@ -27,7 +25,7 @@ function fatness(b: number) {
   return 1;
 }
 
-function useTween(target: number, ms = 1200) {
+export function useTween(target: number, ms = 1200) {
   const [v, setV] = useState(0.28);
   const cur = useRef(0.28);
   useEffect(() => {
@@ -50,7 +48,7 @@ function useTween(target: number, ms = 1200) {
 const GROUND = 192;
 
 /** Kucing oranye (si Oyen) yang badannya mengikuti BMI. Tampilan 3D pakai bayangan & gradasi, tanpa WebGL. */
-function CatSvg({ f }: { f: number }) {
+export function CatSvg({ f }: { f: number }) {
   const bRx = lerp(38, 98, f);
   const bRy = lerp(50, 62, f);
   const bCy = GROUND - bRy;
@@ -238,94 +236,5 @@ function CatSvg({ f }: { f: number }) {
         />
       )}
     </svg>
-  );
-}
-
-type Props = {
-  kg: number;
-  heightCm: number;
-  /** Berat target milestone (kalau ada & lebih ringan dari sekarang). */
-  targetKg: number | null;
-};
-
-const SAY_NORMAL = ["Meong! 😺", "Purr~", "Sehat terus ya!"];
-const IDEAL_BMI = 22.9;
-const nf = (n: number) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-
-export default function BmiCat({ kg, heightCm, targetKg }: Props) {
-  const views = [
-    { key: "now", label: "Sekarang", kg },
-    ...(targetKg != null && targetKg < kg ? [{ key: "target", label: "Target", kg: targetKg }] : []),
-    ...(weightAtBmi(IDEAL_BMI, heightCm) < kg - 0.5 ? [{ key: "ideal", label: "Ideal", kg: weightAtBmi(IDEAL_BMI, heightCm) }] : []),
-  ];
-  const [viewKey, setView] = useState("now");
-  const [hop, setHop] = useState(0);
-  const view = views.find((v) => v.key === viewKey) ?? views[0];
-  const b = bmi(view.kg, heightCm);
-  const cat = bmiCat(b);
-  const f = useTween(fatness(b));
-  const say = b >= 25 ? "Hah.. hah.. capek 😮‍💨" : b < 18.5 ? "Laper.. 🥺" : SAY_NORMAL[hop % SAY_NORMAL.length];
-
-  // Pesan untuk kondisi sekarang: berapa kg lagi ke kategori yang lebih ringan.
-  const bNow = bmi(kg, heightCm);
-  const catNow = bmiCat(bNow);
-  const idx = BMI_CATS.indexOf(catNow);
-  const lighter = bNow >= 23 && idx > 0 ? BMI_CATS[idx - 1] : null;
-  const toNext = lighter ? Math.max(0.1, kg - weightAtBmi(catNow.min - 0.05, heightCm)) : 0;
-  const msg =
-    view.key === "target"
-      ? `Begini Oyen kalau kamu sampai target ${nf(view.kg)} kg.`
-      : view.key === "ideal"
-        ? `Oyen langsing di berat ideal ${nf(view.kg)} kg (BMI ${IDEAL_BMI.toLocaleString("id-ID")}).`
-        : bNow < 18.5
-          ? "Oyen kekurusan. Kasih makan bergizi & protein cukup ya."
-          : bNow < 23
-            ? "Oyen sehat & lincah. Pertahankan!"
-            : `Oyen lagi ${bNow >= 25 ? "kegendutan" : "agak gempal"}. Turun ${nf(toNext)} kg lagi biar dia masuk "${lighter!.label}".`;
-
-  return (
-    <div className="flex items-center gap-2 sm:gap-4">
-      <button
-        type="button"
-        onClick={() => setHop((h) => h + 1)}
-        className="relative -ml-2 h-[140px] w-[136px] shrink-0 sm:ml-0 sm:h-[170px] sm:w-[200px]"
-        aria-label={`Si Oyen, kucing dengan BMI ${nf(b)}. Ketuk untuk menyapa.`}
-      >
-        <div key={hop} className={hop ? "cat-hop h-full w-full" : "h-full w-full"}>
-          <CatSvg f={f} />
-        </div>
-        {hop > 0 && (
-          <span key={`s${hop}`} className="cat-say pointer-events-none absolute -top-1 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-white px-2 py-1 text-[11px] font-bold text-slate-800 shadow">
-            {say}
-          </span>
-        )}
-      </button>
-      <div className="min-w-0 flex-1 space-y-2">
-        <h2 className="card-title">
-          <Cat className="size-4 text-orange-500" /> Si Oyen
-        </h2>
-        <p className="flex flex-wrap items-center gap-1.5 text-sm">
-          BMI <b className="tabular-nums">{nf(b)}</b>
-          <span className="chip" style={{ background: `${cat.color}22`, color: cat.color }}>
-            {cat.label}
-          </span>
-        </p>
-        <p className="muted text-xs leading-snug">{msg}</p>
-        {views.length > 1 && (
-          <div className="inline-flex rounded-xl bg-slate-100 p-0.5 text-[11px] font-semibold dark:bg-white/5">
-            {views.map((v) => (
-              <button
-                key={v.key}
-                type="button"
-                onClick={() => setView(v.key)}
-                className={`whitespace-nowrap rounded-lg px-1.5 py-1 transition sm:px-2.5 ${view.key === v.key ? "bg-white text-slate-900 shadow-sm dark:bg-white/15 dark:text-white" : "text-slate-500"}`}
-              >
-                {v.label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
   );
 }

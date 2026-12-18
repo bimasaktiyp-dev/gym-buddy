@@ -7,14 +7,22 @@ import { isMaster, requireUser } from "@/lib/auth";
 import { countIncomingInvites } from "@/lib/buddy";
 import { q } from "@/lib/db";
 import { isPremium } from "@/lib/premium";
+import { getBodyComps, getDailyLogs, milestone, weightSeries } from "@/lib/data";
+import FloatingCat from "@/components/FloatingCat";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   const master = isMaster(user);
-  const [invites, req] = await Promise.all([
+  const [invites, req, logs, comps] = await Promise.all([
     countIncomingInvites(user.username),
     master ? q<{ n: number }>(`SELECT count(*)::int AS n FROM premium_request WHERE status = 'pending'`) : Promise.resolve([{ n: 0 }]),
+    getDailyLogs(user.username),
+    getBodyComps(user.username),
   ]);
+  // Si Oyen: berat rata-rata 7 hari & target milestone (sama seperti di Beranda)
+  const series = weightSeries(logs);
+  const kg = series.at(-1)?.avg7 ?? null;
+  const ms = milestone(comps[0]?.weight_kg ?? series[0]?.weight ?? null, kg, user.milestone_pct);
   const requests = Number(req[0]?.n ?? 0);
   return (
     <>
@@ -56,6 +64,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
       </div>
+      {kg && user.height_cm ? <FloatingCat kg={kg} heightCm={user.height_cm} targetKg={ms?.target ?? null} name={user.display_name} /> : null}
     </>
   );
 }
