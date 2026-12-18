@@ -26,14 +26,14 @@ export const MEALS = [
   { key: "sarapan", label: "Sarapan", short: "Sarapan" },
   { key: "siang", label: "Makan siang", short: "Siang" },
   { key: "malam", label: "Makan malam", short: "Malam" },
-  { key: "camilan", label: "Camilan / minum", short: "Camilan" },
+  { key: "camilan", label: "Tanpa jadwal", short: "Tanpa jadwal" },
 ] as const;
 export type Meal = (typeof MEALS)[number]["key"];
 
 /** Tebakan waktu makan dari jam WIB. */
 export function mealNow(): Meal {
   const h = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone: "Asia/Jakarta" }).format(new Date()));
-  return h < 10 ? "sarapan" : h < 15 ? "siang" : h < 18 ? "camilan" : "malam";
+  return h < 10 ? "sarapan" : h < 15 ? "siang" : h < 17 ? "camilan" : "malam";
 }
 
 /** Satuan: "porsi" atau "g" (gram / ml). Hasil gizi dihitung proporsional dari berat. */

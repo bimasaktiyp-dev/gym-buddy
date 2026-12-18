@@ -1,9 +1,9 @@
 "use client";
 
-import { useActionState, useMemo, useRef, useState } from "react";
+import { useActionState, useMemo, useRef, useState, useTransition } from "react";
 import type { FormState } from "@/app/actions/auth";
-import { ChevronLeft, Minus, PenLine, Plus, Search, X } from "lucide-react";
-import { addFood } from "@/app/actions/food";
+import { ChevronLeft, Minus, PenLine, Plus, Search, Star, X } from "lucide-react";
+import { addFav, addFood, addFromFav, deleteFav } from "@/app/actions/food";
 import { FOOD_BY_ID, FOODS, KATEGORI, MEALS, nutrition, porsiText, searchFoods, sumberText, type Food, type Meal } from "@/lib/foods";
 
 const nf = (n: number, d = 0) => n.toLocaleString("id-ID", { maximumFractionDigits: d });
@@ -12,8 +12,7 @@ const parse = (s: string) => Number(s.replace(",", "."));
 function MealPicker({ meal, setMeal }: { meal: Meal; setMeal: (m: Meal) => void }) {
   return (
     <fieldset>
-      <legend className="label">Waktu makan</legend>
-      <input type="hidden" name="meal" value={meal} />
+      <legend className="label">Masuk ke waktu makan</legend>
       <div className="grid grid-cols-4 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-white/5">
         {MEALS.map((m) => (
           <button
@@ -21,7 +20,7 @@ function MealPicker({ meal, setMeal }: { meal: Meal; setMeal: (m: Meal) => void 
             type="button"
             aria-pressed={meal === m.key}
             onClick={() => setMeal(m.key)}
-            className={`min-h-9 rounded-xl px-1 text-xs font-semibold transition ${meal === m.key ? "bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white" : "text-slate-500"}`}
+            className={`min-h-10 rounded-xl px-1 text-xs font-semibold leading-tight transition ${meal === m.key ? "bg-white text-slate-900 shadow-sm dark:bg-navy-700 dark:text-white" : "text-slate-500"}`}
           >
             {m.short}
           </button>
@@ -48,8 +47,32 @@ function Row({ f, onPick }: { f: Food; onPick: (f: Food) => void }) {
   );
 }
 
-/** Cari makanan dari database → atur jumlah (porsi / gram) → tambah. */
-export default function FoodPicker({ day, defaultMeal, frequent }: { day: string; defaultMeal: Meal; frequent: number[] }) {
+export type Fav = { id: number; food_id: number | null; name: string; qty: number; unit: string; kcal: number | null };
+
+/** Cari makanan dari database → atur jumlah (porsi / gram) → tambah. Waktu makan dipilih sekali di atas. */
+export default function FoodPicker({ day, defaultMeal, frequent, favs }: { day: string; defaultMeal: Meal; frequent: number[]; favs: Fav[] }) {
+  const [meal, setMeal] = useState<Meal>(defaultMeal);
+  return (
+    <div className="space-y-4">
+      <MealPicker meal={meal} setMeal={setMeal} />
+      <PickerBody day={day} meal={meal} frequent={frequent} favs={favs} />
+    </div>
+  );
+}
+
+const favKcal = (f: Fav) => {
+  const food = f.food_id ? FOOD_BY_ID.get(f.food_id) : null;
+  return food ? nutrition(food, f.qty, f.unit === "porsi" ? "porsi" : "g").kcal : (f.kcal ?? 0);
+};
+const favQty = (f: Fav) => {
+  const food = f.food_id ? FOOD_BY_ID.get(f.food_id) : null;
+  if (!food) return "1 porsi";
+  return f.unit === "porsi" ? `${nf(f.qty, 1)} porsi` : `${nf(f.qty)} ${food.ml ? "ml" : "g"}`;
+};
+
+function PickerBody({ day, meal, frequent, favs }: { day: string; meal: Meal; frequent: number[]; favs: Fav[] }) {
+  const [favPending, startFav] = useTransition();
+  const [favMsg, setFavMsg] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState<string | null>(null);
   const [food, setFood] = useState<Food | null>(null);
@@ -66,12 +89,12 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
   }, {});
   const [unit, setUnit] = useState<"porsi" | "g">("porsi");
   const [qty, setQty] = useState("1");
-  const [meal, setMeal] = useState<Meal>(defaultMeal);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const results = useMemo(() => (query.trim() ? searchFoods(query) : cat ? FOODS.filter((f) => f.c === cat) : []), [query, cat]);
   const freq = frequent.map((id) => FOOD_BY_ID.get(id)).filter((f): f is Food => !!f);
   const pick = (f: Food) => {
+    setFavMsg(null);
     setFood(f);
     setUnit("porsi");
     setQty("1");
@@ -102,6 +125,7 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
     return (
       <form action={action} className="space-y-3">
         <input type="hidden" name="day" value={day} />
+        <input type="hidden" name="meal" value={meal} />
         <input type="hidden" name="food_id" value={food.id} />
         <input type="hidden" name="unit" value={unit} />
         <button type="button" onClick={() => setFood(null)} className="muted -ml-1 inline-flex min-h-8 items-center gap-1 text-sm">
@@ -142,7 +166,6 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
             ))}
           </div>
         )}
-        <MealPicker meal={meal} setMeal={setMeal} />
         <div className="rounded-2xl bg-slate-50 p-3 dark:bg-white/5">
           <div className="flex items-baseline justify-between">
             <span className="text-sm">Kalori</span>
@@ -152,6 +175,14 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
             {n ? `${nf(n.grams)} ${satuan} · catatan gizi: protein ${nf(n.protein, 1)} g · lemak ${nf(n.fat, 1)} g · karbo ${nf(n.carb, 1)} g` : "Isi jumlahnya"}
           </p>
         </div>
+        <button
+          type="button"
+          disabled={favPending || !valid}
+          onClick={() => startFav(async () => setFavMsg((await addFav(food.id, q, unit)).ok ?? "Gagal menyimpan favorit"))}
+          className="btn-ghost w-full py-2 text-sm"
+        >
+          <Star className="size-4 text-amber-500" /> {favMsg ?? `Simpan ke favorit (${unit === "porsi" ? `${nf(valid ? q : 1, 1)} porsi` : `${nf(valid ? q : 0)} ${satuan}`})`}
+        </button>
         {msg}
         <button type="submit" disabled={pending || !valid} className="btn-primary w-full">
           {pending ? "Menambahkan..." : `Tambah ke ${MEALS.find((m) => m.key === meal)!.label.toLowerCase()}`}
@@ -165,6 +196,7 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
     return (
       <form action={action} className="space-y-3">
         <input type="hidden" name="day" value={day} />
+        <input type="hidden" name="meal" value={meal} />
         <button type="button" onClick={() => setManual(false)} className="muted -ml-1 inline-flex min-h-8 items-center gap-1 text-sm">
           <ChevronLeft className="size-4" /> Kembali ke pencarian
         </button>
@@ -183,7 +215,9 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
           </label>
         </div>
         <p className="muted text-xs">Angkanya bisa dari label kemasan atau info resto.</p>
-        <MealPicker meal={meal} setMeal={setMeal} />
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" name="fav" className="size-4 accent-[var(--color-brand)]" /> Simpan juga ke favorit
+        </label>
         {msg}
         <button type="submit" disabled={pending} className="btn-primary w-full">
           {pending ? "Menambahkan..." : "Tambah"}
@@ -217,6 +251,50 @@ export default function FoodPicker({ day, defaultMeal, frequent }: { day: string
 
       {!query.trim() && (
         <>
+          {favs.length > 0 && !cat && (
+            <div>
+              <p className="label flex items-center gap-1">
+                <Star className="size-3.5 fill-amber-400 text-amber-400" /> Favorit · sekali ketuk
+              </p>
+              <ul className="divide-y divide-slate-100 dark:divide-white/5">
+                {favs.map((f) => (
+                  <li key={f.id} className="flex items-center gap-2 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (confirm(`Hapus ${f.name} dari favorit?`)) startFav(() => deleteFav(f.id));
+                      }}
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full"
+                      aria-label={`Hapus ${f.name} dari favorit`}
+                    >
+                      <Star className="size-4 fill-amber-400 text-amber-400" />
+                    </button>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{f.name}</span>
+                      <span className="muted block text-xs tabular-nums">
+                        {favQty(f)} · {nf(favKcal(f))} kcal
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      disabled={favPending}
+                      onClick={() =>
+                        startFav(async () => {
+                          const r = await addFromFav(f.id, day, meal);
+                          setFavMsg(r.ok ?? r.error ?? null);
+                        })
+                      }
+                      className="inline-flex h-9 shrink-0 items-center gap-1 rounded-full bg-brand px-3 text-xs font-semibold text-white disabled:opacity-50"
+                      aria-label={`Tambah ${f.name}`}
+                    >
+                      <Plus className="size-3.5" /> Tambah
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {favMsg && <p className="mt-1 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{favMsg}</p>}
+            </div>
+          )}
           {freq.length > 0 && !cat && (
             <div>
               <p className="label">Sering kamu makan</p>

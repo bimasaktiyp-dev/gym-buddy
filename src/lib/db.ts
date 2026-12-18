@@ -196,6 +196,18 @@ const SCHEMA = [
     created_at timestamptz NOT NULL DEFAULT now()
   )`,
   `CREATE INDEX IF NOT EXISTS food_user_day ON food_log (username, day)`,
+  // Makanan favorit (dengan jumlah biasanya), untuk tambah sekali ketuk
+  `CREATE TABLE IF NOT EXISTS food_fav (
+    id serial PRIMARY KEY,
+    username text NOT NULL REFERENCES users(username),
+    food_id int,
+    name text NOT NULL,
+    qty double precision NOT NULL,
+    unit text NOT NULL,
+    kcal double precision,
+    protein double precision,
+    created_at timestamptz NOT NULL DEFAULT now()
+  )`,
 ];
 
 const AKUN_AWAL = [
