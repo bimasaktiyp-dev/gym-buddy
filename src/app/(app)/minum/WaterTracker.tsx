@@ -3,6 +3,7 @@
 import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Bell, CalendarPlus, CupSoda, GlassWater, Milk, Plus, Trash2, Undo2 } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
+import Sunflower from "@/components/Sunflower";
 import { addWater, deleteWater, saveWaterSettings } from "@/app/actions/data";
 
 type Entry = { id: number; at: string; ml: number };
@@ -18,19 +19,13 @@ const jam = (iso: string) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit",
 const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 const nf = (n: number) => n.toLocaleString("id-ID");
 
-/** Gelombang air: dua lapis SVG bergeser beda kecepatan. */
-function Waves() {
-  const wave = "M0,10 C25,0 50,0 75,10 S125,20 150,10 S200,0 225,10 S275,20 300,10 V40 H0 Z";
-  return (
-    <>
-      <svg viewBox="0 0 300 40" preserveAspectRatio="none" className="absolute -top-5 left-0 h-6 w-[200%] text-sky-300/60 dark:text-sky-400/40" style={{ animation: "gb-wave 6s linear infinite" }} aria-hidden>
-        <path d={wave} fill="currentColor" />
-      </svg>
-      <svg viewBox="0 0 300 40" preserveAspectRatio="none" className="absolute -top-4 left-0 h-5 w-[200%] text-sky-400" style={{ animation: "gb-wave 3.5s linear infinite reverse" }} aria-hidden>
-        <path d={wave} fill="currentColor" />
-      </svg>
-    </>
-  );
+/** Kalimat keadaan bunga. */
+function stage(pct: number, done: boolean) {
+  if (done) return "Mekar segar! Makasih udah disiram 🌻";
+  if (pct === 0) return "Bunganya layu, haus banget. Siram yuk 🥀";
+  if (pct < 35) return "Masih layu, butuh air lagi";
+  if (pct < 70) return "Mulai segar, lanjut minum";
+  return "Hampir mekar, dikit lagi!";
 }
 
 export default function WaterTracker({ entries, target, glass, byDay, customTarget }: Props) {
@@ -93,57 +88,35 @@ export default function WaterTracker({ entries, target, glass, byDay, customTarg
     <div className="grid gap-4 md:grid-cols-[minmax(0,380px)_1fr] md:gap-6">
       {/* ---------- Wadah air ---------- */}
       <section className="card flex flex-col items-center gap-4 pb-5">
-        <div className="relative mt-2 w-full max-w-[260px]">
-          {/* Bendera target */}
-          <div className="absolute -right-2 -top-1 z-10 flex flex-col items-end text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-            <span className={`text-base ${done ? "" : "opacity-60"}`} style={done ? { animation: "gb-shake 0.6s ease 2" } : undefined}>
-              🚩
+        {/* Bunga matahari: layu → mekar mengikuti air yang diminum */}
+        <div className="relative mt-1 w-full max-w-[300px] overflow-hidden rounded-[32px] bg-gradient-to-b from-sky-100 via-sky-50 to-amber-50/60 px-3 pt-3 dark:from-[#0d2547] dark:via-navy-850 dark:to-navy-900">
+          <div className="absolute right-3 top-3 z-10 rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-white/10 dark:text-emerald-300">
+            🚩 {nf(target)} ml
+          </div>
+          <div className="mx-auto h-[300px] w-[240px]">
+            <Sunflower progress={total / target} watering={pops.length > 0} />
+          </div>
+          {/* "+250 ml" melayang */}
+          {pops.map((p) => (
+            <span key={`t${p.k}`} className="pointer-events-none absolute left-1/2 top-1/3 z-[2] -translate-x-1/2 text-lg font-extrabold text-brand drop-shadow" style={{ animation: "gb-float-up 1.2s ease-out both" }}>
+              +{p.ml} ml
             </span>
-            {nf(target)} ml
+          ))}
+        </div>
+
+        <div className="-mt-1 w-full max-w-[300px] text-center">
+          <p className="text-sm font-semibold">{stage(pct, done)}</p>
+          <div className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">
+            {nf(total)} <span className="text-base font-semibold text-slate-400">ml</span>
           </div>
-
-          <div className="relative mx-auto h-[340px] w-[210px] overflow-hidden rounded-[44px] border-[6px] border-slate-200 bg-gradient-to-b from-sky-50 to-white shadow-inner dark:border-white/10 dark:from-navy-850 dark:to-navy-900">
-            {/* Air */}
-            <div
-              className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-sky-400 to-brand transition-[height] duration-700 ease-out"
-              style={{ height: `${Math.max(pct, total > 0 ? 6 : 0)}%` }}
-            >
-              {total > 0 && <Waves />}
-              {/* gelembung */}
-              {total > 0 &&
-                [18, 46, 72].map((x, i) => (
-                  <span
-                    key={x}
-                    className="absolute bottom-2 size-2 rounded-full bg-white/50"
-                    style={{ left: `${x}%`, animation: `gb-float-up ${2.4 + i * 0.7}s ease-in ${i * 0.8}s infinite` }}
-                  />
-                ))}
-            </div>
-
-            {/* Tetesan saat minum */}
-            {pops.map((p) => (
-              <span key={p.k} className="pointer-events-none absolute left-1/2 top-4 -ml-3 text-2xl" style={{ animation: "gb-drop 0.9s ease-in both" }}>
-                💧
-              </span>
-            ))}
-
-            {/* Angka */}
-            <div className="relative z-[1] flex h-full flex-col items-center justify-center text-center">
-              <div className={`text-5xl font-extrabold tracking-tight tabular-nums ${pct > 52 ? "text-white" : ""}`}>{nf(total)}</div>
-              <div className={`text-sm font-semibold ${pct > 52 ? "text-white/80" : "muted"}`}>ml · {Math.round(pct)}% selesai</div>
-              <div className={`mt-1 text-xs ${pct > 45 ? "text-white/70" : "muted"}`}>
-                {glasses} dari {glassesTarget} gelas
-              </div>
-              {done && <div className="mt-2 rounded-full bg-white/90 px-3 py-1 text-xs font-bold text-emerald-700">Target tercapai! 🎉</div>}
-            </div>
-
-            {/* "+250 ml" melayang */}
-            {pops.map((p) => (
-              <span key={`t${p.k}`} className="pointer-events-none absolute left-1/2 top-1/2 z-[2] text-lg font-extrabold text-brand drop-shadow" style={{ animation: "gb-float-up 1.2s ease-out both" }}>
-                +{p.ml} ml
-              </span>
-            ))}
+          <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+            <div className="h-full rounded-full bg-gradient-to-r from-sky-400 to-emerald-500 transition-[width] duration-700" style={{ width: `${pct}%` }} />
           </div>
+          <p className="muted mt-1.5 text-xs">
+            {Math.round(pct)}% · {glasses} dari {glassesTarget} gelas
+            {!done && ` · sisa ${nf(Math.max(0, target - total))} ml`}
+          </p>
+          {done && <p className="mt-2 inline-block rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">Target tercapai! Bunganya mekar 🌻</p>}
         </div>
 
         {/* Pilih ukuran */}

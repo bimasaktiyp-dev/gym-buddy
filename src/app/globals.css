@@ -158,7 +158,34 @@ select.input {
 .press { transition: transform 0.15s ease; }
 .press:active { transform: scale(0.97); }
 
+/* Bunga matahari (halaman Minum) */
+@keyframes sf-sway { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+@keyframes sf-pulse { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes sf-can { 0% { transform: translate(-60px, -20px) rotate(10deg); opacity: 0; } 18% { transform: none; opacity: 1; } 82% { transform: none; opacity: 1; } 100% { transform: translate(-60px, -20px); opacity: 0; } }
+@keyframes sf-drop { 0% { transform: translate(0, 0); opacity: 0; } 15% { opacity: 1; } 100% { transform: translate(3px, 70px); opacity: 0.2; } }
+@keyframes sf-twinkle { 0%, 100% { transform: scale(0.4); opacity: 0.2; } 50% { transform: scale(1); opacity: 1; } }
+.sf-sway { animation: sf-sway 3.2s ease-in-out infinite; }
+.sf-pulse { animation: sf-pulse 2.4s ease-in-out infinite; }
+.sf-can { animation: sf-can 1.6s ease both; }
+.sf-drop { animation: sf-drop 0.75s ease-in 2 both; }
+.sf-twinkle { transform-box: fill-box; transform-origin: center; animation: sf-twinkle 1.8s ease-in-out infinite; }
+
+/* Si Oyen (kucing di Beranda) */
+@keyframes cat-breathe { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(var(--bx, 1.02), var(--by, 1.035)); } }
+@keyframes cat-blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes cat-tail { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(14deg); } }
+@keyframes cat-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-16px) scale(0.97, 1.04); } 70% { transform: translateY(0) scale(1.05, 0.95); } }
+@keyframes cat-say { 0% { opacity: 0; transform: translateY(6px) scale(0.8); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes cat-sweat { 0% { opacity: 0; transform: translateY(-4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(10px); } }
+.cat-breathe { transform-box: fill-box; transform-origin: 50% 100%; animation: cat-breathe var(--bt, 3s) ease-in-out infinite; }
+.cat-blink { transform-box: fill-box; transform-origin: center; animation: cat-blink 4.5s ease-in-out infinite; }
+.cat-tail { transform-box: fill-box; transform-origin: 0% 100%; animation: cat-tail var(--tt, 1.8s) ease-in-out infinite; }
+.cat-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: cat-hop 0.6s ease; }
+.cat-say { animation: cat-say 1.6s ease both; }
+.cat-sweat { animation: cat-sweat 2.2s ease-in infinite; }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal, .reveal[data-shown], .page-enter, .draw, .bar-grow, .ring-fill, .bar-fill { animation: none !important; opacity: 1; transform: none; stroke-dasharray: none; }
   .gauge-needle { animation: none !important; }
+  .sf-sway, .sf-pulse, .sf-twinkle, .cat-breathe, .cat-blink, .cat-tail, .cat-sweat { animation: none !important; }
 }

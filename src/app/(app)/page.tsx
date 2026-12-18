@@ -16,6 +16,7 @@ import { formatDay } from "@/lib/dates";
 import { q } from "@/lib/db";
 import { premiumStatus } from "@/lib/premium";
 import { bmi, bmiCat, bmr } from "@/lib/calc";
+import BmiCat from "@/components/BmiCat";
 import WaistChart, { batas, type WaistRow } from "@/components/WaistChart";
 
 const KARDIO_WARNA = WARNA_SPORT;
@@ -222,6 +223,17 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           )}
         </div>
       </Reveal>
+
+      {/* Si Oyen: kucing yang badannya mengikuti BMI */}
+      {(() => {
+        const kg = o.currentAvg ?? o.series.at(-1)?.weight ?? null;
+        if (!kg || !user.height_cm) return null;
+        return (
+          <Reveal as="section" delay={20} className="card">
+            <BmiCat kg={kg} heightCm={user.height_cm} targetKg={o.milestone?.target ?? null} />
+          </Reveal>
+        );
+      })()}
 
       {/* Gauge defisit kalori (ala "Stay Fit" Huawei) */}
       <Reveal delay={40}>
