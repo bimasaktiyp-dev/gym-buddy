@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireMaster, requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { addMonths, todayJakarta } from "@/lib/dates";
-import { DURASI, FOREVER, isPremium, normalizeWa } from "@/lib/premium";
+import { DURASI, FOREVER, isPremium } from "@/lib/premium";
 import type { FormState } from "./auth";
 
 /** Member free minta akses premium ke master. */
@@ -52,13 +52,3 @@ export async function rejectPremium(username: string) {
   revalidatePath("/", "layout");
 }
 
-/** Nomor WhatsApp master untuk tombol "Hubungi master" (boleh dikosongkan). */
-export async function saveMasterWa(_p: FormState, fd: FormData): Promise<FormState> {
-  const master = await requireMaster();
-  const raw = String(fd.get("master_wa") ?? "").trim();
-  const wa = raw ? normalizeWa(raw) : null;
-  if (raw && !wa) return { error: "Nomor WhatsApp tidak valid. Contoh: 0812xxxxxxx" };
-  await q(`UPDATE users SET master_wa = $2 WHERE username = $1`, [master.username, wa]);
-  revalidatePath("/", "layout");
-  return { ok: wa ? `Nomor WhatsApp disimpan (+${wa}).` : "Nomor WhatsApp dihapus." };
-}

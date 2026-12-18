@@ -14,7 +14,7 @@ import { getOverview, getWaterSummary, JENIS_KARDIO, waterTarget } from "@/lib/d
 import { WARNA_SPORT } from "@/lib/constants";
 import { formatDay } from "@/lib/dates";
 import { q } from "@/lib/db";
-import { masterContact, premiumStatus, waLink } from "@/lib/premium";
+import { premiumStatus } from "@/lib/premium";
 import { bmi, bmiCat, bmr } from "@/lib/calc";
 import WaistChart, { batas, type WaistRow } from "@/components/WaistChart";
 
@@ -66,12 +66,11 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const user = await requireUser();
   const welcome = (await searchParams).mulai === "1";
   const prem = premiumStatus(user);
-  const [o, water, incoming, waistRows, master] = await Promise.all([
+  const [o, water, incoming, waistRows] = await Promise.all([
     getOverview(user.username, user.milestone_pct),
     getWaterSummary(user.username),
     getIncomingInvites(user.username),
     prem.premium ? Promise.resolve([] as WaistRow[]) : q<WaistRow>(`SELECT id, day, cm FROM waist_log WHERE username = $1 ORDER BY day DESC, id DESC LIMIT 12`, [user.username]),
-    prem.premium && (prem.daysLeft == null || prem.daysLeft > 7) ? Promise.resolve(null) : masterContact(),
   ]);
   const waist = waistRows.map((w) => ({ ...w, cm: Number(w.cm) })).reverse();
   const t = o.todayLog;
@@ -113,7 +112,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <div className="space-y-4 md:space-y-6">
       {/* Undangan gym buddy masuk */}
       {incoming.length > 0 && (
-        <Link href="/berdua" className="page-enter -mb-1 flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm">
+        <Link href="/berdua" className="page-enter flex items-center gap-3 rounded-2xl border border-brand/40 bg-brand/10 px-3 py-2.5 text-sm">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand to-mint text-xs font-bold text-white">{incoming[0].display_name[0]}</span>
           <span className="min-w-0 flex-1">
             <b>{incoming[0].display_name}</b> mengundang kamu jadi gym buddy
@@ -156,12 +155,12 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
 
       {/* Masa Premium: pengingat 7 hari sebelum habis, atau sudah habis */}
       {(prem.expired || (prem.daysLeft != null && prem.daysLeft <= 7)) && (
-        <div className="page-enter -mb-1 flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-3 py-2.5 text-sm">
+        <div className="page-enter flex items-center gap-3 rounded-2xl border border-amber-400/50 bg-amber-400/10 px-3 py-2.5 text-sm">
           <Crown className="size-5 shrink-0 text-amber-500" />
           <span className="min-w-0 flex-1">
             {prem.expired ? (
               <>
-                <b>Masa Premium sudah habis.</b> Data lengkapmu tetap tersimpan.
+                <b>Masa Premium sudah habis.</b> Data lengkapmu tetap tersimpan, hubungi master untuk perpanjang.
               </>
             ) : (
               <>
@@ -169,25 +168,16 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
               </>
             )}
           </span>
-          {master?.wa ? (
-            <a
-              href={waLink(master.wa, `Halo, saya (${user.display_name}, @${user.username}) mau perpanjang Premium Gym Buddy.`)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white"
-            >
-              Perpanjang
-            </a>
-          ) : (
-            <Link href="/komposisi" className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">
-              Lihat
+          {prem.expired && (
+            <Link href="/upload" className="shrink-0 rounded-lg bg-amber-500 px-2.5 py-1 text-xs font-semibold text-white">
+              Minta lagi
             </Link>
           )}
         </div>
       )}
 
       {/* Status defisit: 1 baris kecil, tap untuk detail */}
-      <div className="page-enter -mb-1">{deficitCard}</div>
+      <div className="page-enter">{deficitCard}</div>
 
       {/* Hero */}
       <Reveal as="section" delay={0} className="hero">

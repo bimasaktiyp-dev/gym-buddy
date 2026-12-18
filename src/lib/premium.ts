@@ -32,23 +32,12 @@ export async function premiumUser(): Promise<User | null> {
 
 export const PREMIUM_ERROR = "Fitur ini khusus akun Premium. Minta akses ke master dulu ya.";
 
-/** Nomor WhatsApp master (diisi di Profil master) + nama, untuk tombol "Hubungi master". */
-export async function masterContact() {
-  const [m] = await q<{ display_name: string; master_wa: string | null }>(
-    `SELECT display_name, master_wa FROM users WHERE role = 'master' OR username = 'bima' ORDER BY (role = 'master') DESC LIMIT 1`,
-  );
-  return { name: m?.display_name ?? "master", wa: m?.master_wa ?? null };
-}
 
-/** 08xx / +62xx / 62xx → 62xx (format wa.me). */
-export function normalizeWa(raw: string): string | null {
-  let d = raw.replace(/\D/g, "");
-  if (d.startsWith("0")) d = `62${d.slice(1)}`;
-  if (d.startsWith("8")) d = `62${d}`;
-  return /^62\d{8,13}$/.test(d) ? d : null;
+/** Nama tampilan master, untuk teks "hubungi master". */
+export async function masterName() {
+  const [m] = await q<{ display_name: string }>(`SELECT display_name FROM users WHERE role = 'master' OR username = 'bima' ORDER BY (role = 'master') DESC LIMIT 1`);
+  return m?.display_name ?? "master";
 }
-
-export const waLink = (wa: string, text: string) => `https://wa.me/${wa}?text=${encodeURIComponent(text)}`;
 
 export async function pendingRequest(username: string) {
   const [r] = await q<{ id: number }>(`SELECT id FROM premium_request WHERE username = $1 AND status = 'pending' LIMIT 1`, [username]);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight, Crown, KeyRound, LogOut, MessageCircle, Palette, Smartphone, Target, UserPlus } from "lucide-react";
+import { ChevronRight, Crown, KeyRound, LogOut, Palette, Smartphone, Target, UserPlus } from "lucide-react";
 import ActionForm from "@/components/ActionForm";
 import { Field } from "@/components/Fields";
 import { ThemePicker } from "@/components/Theme";
@@ -9,8 +9,7 @@ import { isMaster, requireUser } from "@/lib/auth";
 import { q } from "@/lib/db";
 import { suggestMoveTarget } from "@/lib/deficit";
 import { formatDay } from "@/lib/dates";
-import { masterContact, pendingRequest, premiumStatus } from "@/lib/premium";
-import { saveMasterWa } from "@/app/actions/premium";
+import { pendingRequest, premiumStatus } from "@/lib/premium";
 import RequestPremiumButton from "@/components/RequestPremiumButton";
 
 export const metadata = { title: "Profil" };
@@ -26,7 +25,7 @@ export default async function ProfilPage() {
     [user.username],
   );
   const berat = last ? Number(last.weight_kg) : null;
-  const [master, pending] = await Promise.all([masterContact(), pendingRequest(user.username)]);
+  const pending = await pendingRequest(user.username);
   const saranMove = suggestMoveTarget(berat);
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -99,17 +98,7 @@ export default async function ProfilPage() {
               </span>
             </h2>
             {isMaster(user) ? (
-              <ActionForm action={saveMasterWa} submitLabel="Simpan nomor">
-                <label className="block">
-                  <span className="label flex items-center gap-1">
-                    <MessageCircle className="size-3.5 text-emerald-600" /> Nomor WhatsApp master
-                  </span>
-                  <input name="master_wa" inputMode="tel" autoComplete="off" className="input" defaultValue={master.wa ? `+${master.wa}` : ""} placeholder="mis. 0812xxxxxxx" />
-                </label>
-                <p className="muted text-xs">
-                  Dipakai tombol &quot;Hubungi master&quot; (pesan timbangan / minta & perpanjang Premium). Kosongkan kalau tidak mau ditampilkan.
-                </p>
-              </ActionForm>
+              <p className="muted text-sm">Atur Premium anggota di menu Anggota.</p>
             ) : st.premium ? (
               <p className="muted text-sm">Komposisi tubuh (OKOK), upload screenshot AI, dan saran menu terbuka.</p>
             ) : (

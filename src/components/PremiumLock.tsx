@@ -1,6 +1,6 @@
-import { Camera, Crown, Lightbulb, Lock, MessageCircle, PersonStanding, Scale } from "lucide-react";
+import { Camera, Crown, Lightbulb, Lock, PersonStanding, Scale } from "lucide-react";
 import type { User } from "@/lib/auth";
-import { masterContact, pendingRequest, waLink } from "@/lib/premium";
+import { masterName, pendingRequest } from "@/lib/premium";
 import RequestPremiumButton from "./RequestPremiumButton";
 
 const FITUR = [
@@ -11,7 +11,7 @@ const FITUR = [
 
 /** Catatan wajib soal timbangan OKOK (dipakai di layar gembok, Komposisi & Upload). */
 export async function OkokNote({ compact = false }: { compact?: boolean }) {
-  const m = await masterContact();
+  const master = await masterName();
   return (
     <div className="rounded-2xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
       <p className="flex gap-2">
@@ -19,26 +19,16 @@ export async function OkokNote({ compact = false }: { compact?: boolean }) {
         <span>
           <b>Agar hasil bisa disinkronkan, wajib menggunakan aplikasi OKOK dan timbangan yang kompatibel dengan aplikasi tersebut.</b>
           {!compact && " "}
-          {!compact && `Timbangan bisa didapatkan di ${m.name} (master), silakan hubungi master untuk pemesanan.`}
+          {!compact && `Timbangan bisa didapatkan di ${master} (master), silakan hubungi master untuk pemesanan.`}
         </span>
       </p>
-      {m.wa && !compact && (
-        <a
-          href={waLink(m.wa, "Halo, saya mau pesan timbangan OKOK untuk Gym Buddy.")}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full bg-emerald-600 px-3 text-xs font-semibold text-white"
-        >
-          <MessageCircle className="size-3.5" /> Pesan timbangan via WhatsApp
-        </a>
-      )}
     </div>
   );
 }
 
 /** Layar gembok untuk member Free di fitur Premium. */
 export default async function PremiumLock({ user, feature }: { user: User; feature: string }) {
-  const [m, pending] = await Promise.all([masterContact(), pendingRequest(user.username)]);
+  const pending = await pendingRequest(user.username);
   const expired = !!user.premium_until;
   return (
     <section className="card space-y-4">
@@ -70,16 +60,6 @@ export default async function PremiumLock({ user, feature }: { user: User; featu
       <OkokNote />
       <div className="flex flex-col gap-2 sm:flex-row">
         <RequestPremiumButton pending={pending} />
-        {m.wa && (
-          <a
-            href={waLink(m.wa, `Halo, saya (${user.display_name}, @${user.username}) mau ${expired ? "perpanjang" : "aktifkan"} Premium Gym Buddy.`)}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-ghost flex-1"
-          >
-            <MessageCircle className="size-4 text-emerald-600" /> Hubungi {m.name}
-          </a>
-        )}
       </div>
     </section>
   );

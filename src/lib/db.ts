@@ -199,7 +199,6 @@ const SCHEMA = [
   // Premium: aktif selama premium_until >= hari ini (YYYY-MM-DD, '9999-12-31' = tanpa batas). Master selalu premium.
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_until text`,
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS premium_set boolean NOT NULL DEFAULT false`,
-  `ALTER TABLE users ADD COLUMN IF NOT EXISTS master_wa text`,
   // false = target protein mengikuti rumus (1,5 g × berat ideal); true = diisi sendiri di Profil
   `ALTER TABLE users ADD COLUMN IF NOT EXISTS protein_custom boolean NOT NULL DEFAULT false`,
   // Sekali saja saat fitur premium masuk: Winda premium tanpa batas (premium_set mencegah ditimpa lagi).
