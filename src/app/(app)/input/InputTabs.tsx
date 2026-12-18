@@ -12,12 +12,22 @@ const TABS = [
   { key: "makan", label: "Kalori makan", icon: Utensils },
 ] as const;
 
-const LINKS = [
-  { href: "/makan", icon: Utensils, label: "Makanan", sub: "cari makanan, kalori dihitung otomatis" },
-  { href: "/aktivitas#catat", icon: Activity, label: "Olahraga", sub: "tennis, renang, treadmill, dll." },
-  { href: "/gym", icon: Dumbbell, label: "Gym", sub: "program pelatih & beban per gerakan" },
-  { href: "/lingkar", icon: Ruler, label: "Lingkar perut", sub: "ukur seminggu sekali" },
-  { href: "/komposisi", icon: PersonStanding, label: "Komposisi tubuh", sub: "data timbangan OKOK" },
+const GROUPS = [
+  {
+    title: "Catatan lain ada di menu sendiri",
+    links: [
+      { href: "/makan", icon: Utensils, label: "Makanan", sub: "cari makanan, kalori dihitung otomatis" },
+      { href: "/aktivitas#catat", icon: Activity, label: "Olahraga", sub: "tennis, renang, treadmill, dll." },
+      { href: "/gym", icon: Dumbbell, label: "Gym", sub: "program pelatih & beban per gerakan" },
+    ],
+  },
+  {
+    title: "Data lengkap",
+    links: [
+      { href: "/lingkar", icon: Ruler, label: "Lingkar perut", sub: "ukur seminggu sekali" },
+      { href: "/komposisi", icon: PersonStanding, label: "Komposisi tubuh", sub: "data timbangan OKOK" },
+    ],
+  },
 ];
 type Key = (typeof TABS)[number]["key"];
 
@@ -85,9 +95,11 @@ export default function InputTabs({ today }: { today: string }) {
 
 
 
-        <p className="label mt-5">Catatan lain ada di menu sendiri</p>
+        {GROUPS.map((g) => (
+        <div key={g.title}>
+        <p className="label mt-5">{g.title}</p>
         <ul className="space-y-1.5">
-          {LINKS.map((l) => (
+          {g.links.map((l) => (
             <li key={l.href}>
               <Link href={l.href} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 text-sm dark:bg-white/5">
                 <l.icon className="size-4 shrink-0 text-brand" />
@@ -100,6 +112,8 @@ export default function InputTabs({ today }: { today: string }) {
             </li>
           ))}
         </ul>
+        </div>
+        ))}
       </div>
     </section>
   );
