@@ -47,7 +47,7 @@ export default function FloatingCat({ kg, heightCm, targetKg, name }: Props) {
       try {
         const saved = JSON.parse(localStorage.getItem(KEY_POS) || "null") as Pos | null;
         setPos(clamp(saved ?? defaultPos()));
-        setHidden(localStorage.getItem(KEY_HIDE) === "1");
+        setHidden(sessionStorage.getItem(KEY_HIDE) === "1");
       } catch {
         setPos(defaultPos());
       }
@@ -156,12 +156,12 @@ export default function FloatingCat({ kg, heightCm, targetKg, name }: Props) {
   }
 
   function hide() {
-    localStorage.setItem(KEY_HIDE, "1");
+    sessionStorage.setItem(KEY_HIDE, "1");
     setHidden(true);
     closePanel();
   }
   function unhide() {
-    localStorage.removeItem(KEY_HIDE);
+    sessionStorage.removeItem(KEY_HIDE);
     setHidden(false);
   }
 
@@ -247,9 +247,21 @@ export default function FloatingCat({ kg, heightCm, targetKg, name }: Props) {
             )}
             <p className="muted text-[10px]">Ketuk = sapa · ketuk cepat = gelitik · geser = pindah</p>
             <button type="button" onClick={hide} className="muted text-[11px] underline">
-              Sembunyikan Oyen
+              Sembunyikan dulu (muncul lagi saat aplikasi dibuka)
             </button>
           </div>
+        )}
+
+        {/* Tombol silang: sembunyikan sementara kalau menghalangi */}
+        {!panel && (
+          <button
+            type="button"
+            onClick={hide}
+            aria-label="Sembunyikan si Oyen sementara"
+            className="absolute -right-1 -top-1 z-10 flex size-6 items-center justify-center rounded-full bg-slate-800/80 text-white shadow ring-2 ring-white/80 dark:bg-white/85 dark:text-slate-800 dark:ring-navy-900/80"
+          >
+            <X className="size-3.5" strokeWidth={3} />
+          </button>
         )}
 
         {/* Hati saat disentuh */}
